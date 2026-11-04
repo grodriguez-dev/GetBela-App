@@ -1,6 +1,6 @@
 // src/pages/public/ServiceDetail.jsx
-import React, { useEffect, useState } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { useParams, useLocation, Link } from "react-router-dom";
 import api from "../../api/axios";
 import MainLayout from "../../layouts/MainLayout";
 import {
@@ -15,9 +15,22 @@ import AppointmentForm from "../../components/public/AppointmentForm";
 
 const ServiceDetail = () => {
   const { id } = useParams();
+  const location = useLocation();
   const [service, setService] = useState(null);
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
+
+  // Si el servicio se abrió desde el perfil de un negocio, volvemos a ese
+  // perfil. Si se abrió desde el catálogo público, volvemos al catálogo.
+  const cameFromBusiness =
+    typeof location.state?.from === "string" &&
+    location.state.from.startsWith("/business/");
+  const backTo = cameFromBusiness
+    ? service?.business_id
+      ? `/business/${service.business_id}`
+      : location.state.from
+    : "/";
+  const backLabel = cameFromBusiness ? "Volver al negocio" : "Volver al Catálogo";
 
   useEffect(() => {
     const fetchService = async () => {
@@ -55,10 +68,10 @@ const ServiceDetail = () => {
             El servicio que buscas ya no está disponible o la URL es incorrecta.
           </p>
           <Link
-            to="/"
+            to={backTo}
             className="inline-flex items-center gap-2 bg-purple-950 text-white px-6 py-3 rounded-xl font-bold hover:bg-purple-900 transition-all shadow-md"
           >
-            <ArrowLeft className="w-5 h-5" /> Volver al Catálogo
+            <ArrowLeft className="w-5 h-5" /> {backLabel}
           </Link>
         </div>
       </MainLayout>
@@ -70,10 +83,10 @@ const ServiceDetail = () => {
       <div className="max-w-5xl mx-auto px-4 py-8">
         {/* Botón para regresar */}
         <Link
-          to="/"
+          to={backTo}
           className="inline-flex items-center gap-2 text-purple-950 font-semibold mb-6 hover:text-purple-700 transition-colors"
         >
-          <ArrowLeft className="w-5 h-5" /> Volver al Catálogo
+          <ArrowLeft className="w-5 h-5" /> {backLabel}
         </Link>
 
         <div className="bg-white rounded-2xl border border-gray-200 overflow-hidden shadow-sm grid grid-cols-1 md:grid-cols-2 gap-0">

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom"; // Si usas React Router
 import api from "../../api/axios";
 import MainLayout from "../../layouts/MainLayout";
@@ -97,8 +97,10 @@ const BusinessProfileView = () => {
               {business.services && business.services.length > 0 ? (
                 business.services.map((service) => (
                   <ServiceCard
-                    service={service} 
-                    businessName={business.name} 
+                    key={service.id}
+                    service={service}
+                    businessName={business.name}
+                    from={`/business/${business.id}`}
                   />
                 ))
               ) : (

@@ -1,9 +1,8 @@
-import React from "react";
 import { Link } from "react-router-dom";
 
-const ServiceCard = ({ service, businessName }) => {
+const ServiceCard = ({ service, businessName, from = "/" }) => {
   return (
-    <Link to={`/servicio/${service.id}`}>
+    <Link to={`/servicio/${service.id}`} state={{ from }}>
       <div 
         className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm hover:shadow-md transition-shadow flex flex-col h-full"
       >

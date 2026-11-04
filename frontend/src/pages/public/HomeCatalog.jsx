@@ -1,9 +1,8 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import api from "../../api/axios";
 import MainLayout from "../../layouts/MainLayout";
 import { Sparkles, Scissors, Eye, Palette, Smile, HeartPulse } from "lucide-react";
 import { useSearch } from "../../context/SearchContext";
-import { Link } from "react-router-dom";
 import ServiceCard from "../../components/public/ServiceCard";
 import { Swiper, SwiperSlide } from 'swiper/react';
 import { Autoplay, Pagination, Navigation } from 'swiper/modules';
@@ -196,6 +195,7 @@ const HomeCatalog = () => {
                   key={service.id || service.slug || `${service.name}-${service.business?.id || "no-business"}`}
                   service={service}
                   businessName={service.business?.name || "Negocio"}
+                  from="/"
                 />
               ))}
             </div>
