@@ -41,6 +41,7 @@ const ServiceForm = ({
   products,
   categories,
   employees,
+  isIndependent = false,
   errors = {},
 }) => {
   const [formData, setFormData] = useState(buildInitialData(initialData));
@@ -205,25 +206,36 @@ const ServiceForm = ({
       </div>
 
       {/* Empleado Vinculado */}
-      <div className="col-span-1">
-        <label className="block text-sm font-medium text-gray-700">
-          Seleccionar Empleado
-        </label>
-        <select
-          name="employee_id"
-          value={formData.employee_id}
-          onChange={handleChange}
-          className="w-full border p-2 rounded"
-        >
-          <option value="">-- Seleccione un estilista --</option>
-          {employees.map((employee) => (
-            <option key={employee.id} value={employee.id}>
-              {employee.name}
-            </option>
-          ))}
-        </select>
-        {renderError("employee_id")}
-      </div>
+      {isIndependent ? (
+        <div className="col-span-1">
+          <label className="block text-sm font-medium text-gray-700">
+            Estilista
+          </label>
+          <p className="w-full border p-2 rounded bg-gray-50 text-gray-600">
+            Atendido por ti
+          </p>
+        </div>
+      ) : (
+        <div className="col-span-1">
+          <label className="block text-sm font-medium text-gray-700">
+            Seleccionar Empleado
+          </label>
+          <select
+            name="employee_id"
+            value={formData.employee_id}
+            onChange={handleChange}
+            className="w-full border p-2 rounded"
+          >
+            <option value="">-- Seleccione un estilista --</option>
+            {employees.map((employee) => (
+              <option key={employee.id} value={employee.id}>
+                {employee.name}
+              </option>
+            ))}
+          </select>
+          {renderError("employee_id")}
+        </div>
+      )}
 
       {/* Producto Vinculado */}
       <div className="col-span-2">

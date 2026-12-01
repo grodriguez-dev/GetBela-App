@@ -1,12 +1,16 @@
 import React, { useState, useEffect } from "react";
+import { Plus } from "lucide-react";
 import api from "../../api/axios";
 import ProductForm from "../../components/products/ProductForm";
+import StockAdjustModal from "../../components/products/StockAdjustModal";
 
 const ProductList = () => {
   const [products, setProducts] = useState([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [errors, setErrors] = useState({});
+  const [stockProduct, setStockProduct] = useState(null);
+  const [isStockModalOpen, setIsStockModalOpen] = useState(false);
 
   useEffect(() => {
     fetchProducts();
@@ -19,6 +23,14 @@ const ProductList = () => {
     } catch (error) {
       console.error("Error al cargar Productos", error);
     }
+  };
+
+  const handleAddStock = async (quantity) => {
+    await api.patch(`/api/products/${stockProduct.id}/stock`, {
+      action: "add",
+      quantity,
+    });
+    await fetchProducts();
   };
 
   const handleSaveProduct = async (data) => {
@@ -85,18 +97,31 @@ const ProductList = () => {
                   ${parseFloat(product.sale_price).toFixed(2)}
                 </td>
                 <td className="p-4 text-center">
-                  <button
-                    onClick={() => {
-                      setSelectedProduct(product);
-                      setIsModalOpen(true);
-                    }}
-                    className="text-purple-600 hover:text-purple-800 font-medium mr-3"
-                  >
-                    Editar
-                  </button>
-                  <button className="text-red-500 hover:text-red-700 font-medium">
-                    Eliminar
-                  </button>
+                  <div className="flex items-center justify-center gap-3">
+                    <button
+                      onClick={() => {
+                        setStockProduct(product);
+                        setIsStockModalOpen(true);
+                      }}
+                      className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-green-100 text-green-700 hover:bg-green-200 transition"
+                      title="Agregar stock"
+                      aria-label={`Agregar stock a ${product.name}`}
+                    >
+                      <Plus size={16} strokeWidth={3} />
+                    </button>
+                    <button
+                      onClick={() => {
+                        setSelectedProduct(product);
+                        setIsModalOpen(true);
+                      }}
+                      className="text-purple-600 hover:text-purple-800 font-medium"
+                    >
+                      Editar
+                    </button>
+                    <button className="text-red-500 hover:text-red-700 font-medium">
+                      Eliminar
+                    </button>
+                  </div>
                 </td>
               </tr>
             ))}
@@ -110,6 +135,14 @@ const ProductList = () => {
         initialData={selectedProduct}
         onSubmit={handleSaveProduct}
         errors={errors}
+      />
+
+      <StockAdjustModal
+        key={`${stockProduct?.id ?? "none"}-${isStockModalOpen}`}
+        isOpen={isStockModalOpen}
+        onClose={() => setIsStockModalOpen(false)}
+        product={stockProduct}
+        onSubmit={handleAddStock}
       />
     </div>
   );

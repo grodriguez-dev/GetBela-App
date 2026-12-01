@@ -1,18 +1,21 @@
 // src/main.jsx
 import React from 'react';
 import ReactDOM from 'react-dom/client';
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
-import App from './App';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { FEATURES } from './config/features';
 import Login from './pages/Login';
 import Register from './pages/Register';
 import Dashboard from './pages/Dashboard';
+import Guide from './pages/Guide';
 import DashboardLayout from './layouts/DashboardLayout';
 import ProtectedRoute from './components/ProtectedRoute';
+import BusinessTypeRoute from './components/BusinessTypeRoute';
 import { AuthProvider } from './context/AuthContext';
 import { SearchProvider } from './context/SearchContext';
 import SettingsHub from './pages/Configuracion/SettingsHub';
 import BusinessSettings from './pages/Configuracion/BusinessSettings';
 import BusinessHours from './pages/Configuracion/BusinessHours';
+import StylistSettings from './pages/Configuracion/StylistSettings';
 import EmployeeList from './pages/employees/EmployeeList';
 import ServiceList from './pages/services/ServiceList';
 import ProductList from './pages/products/ProductList';
@@ -54,12 +57,36 @@ ReactDOM.createRoot(document.getElementById('root')).render(
             {/* Rutas protegidas dentro del Layout */}
             <Route element={<ProtectedRoute><DashboardLayout /></ProtectedRoute>}>
               <Route path="dashboard" element={<Dashboard />} />
-              <Route path="employees" element={<EmployeeList />} />
+              <Route path="/guia" element={<Guide />} />
+              <Route
+                path="employees"
+                element={
+                  <BusinessTypeRoute allowedTypes={['salon']}>
+                    <EmployeeList />
+                  </BusinessTypeRoute>
+                }
+              />
               <Route path="/services" element={<ServiceList />} />
               <Route path="/products" element={<ProductList />} />
               <Route path="/appointments" element={<AppointmentsList />} />
-              <Route path="/postview" element={<PostView />} />
-              <Route path="/liquidaciones" element={<SettlementsPage />} />
+              <Route
+                path="/postview"
+                element={
+                  FEATURES.vitrina ? (
+                    <PostView />
+                  ) : (
+                    <Navigate to="/dashboard" replace />
+                  )
+                }
+              />
+              <Route
+                path="/liquidaciones"
+                element={
+                  <BusinessTypeRoute allowedTypes={['salon']}>
+                    <SettlementsPage />
+                  </BusinessTypeRoute>
+                }
+              />
               
               {/* Rutas del Panel Super Admin */}
               <Route path="admin" element={<AdminDashboard />} />
@@ -71,6 +98,17 @@ ReactDOM.createRoot(document.getElementById('root')).render(
               <Route index element={<SettingsHub />} />
                 <Route path="business" element={<BusinessSettings />} />
                 <Route path="business-hours" element={<BusinessHours />} />
+                <Route
+                  path="stylist"
+                  element={
+                    <BusinessTypeRoute
+                      allowedTypes={['independent']}
+                      redirectTo="/configuracion"
+                    >
+                      <StylistSettings />
+                    </BusinessTypeRoute>
+                  }
+                />
               </Route>
             </Route>
 

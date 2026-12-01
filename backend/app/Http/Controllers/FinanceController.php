@@ -54,24 +54,30 @@ class FinanceController extends Controller
             ->sum('total_price');
 
         // 4. RENDIMIENTO Y LIQUIDACIÓN DE COMISIONES DEL STAFF
+        // Algunas citas antiguas tienen employee_id = NULL; en ese caso el
+        // estilista efectivo es el asignado al servicio de la cita.
+        $effectiveEmployeeId = DB::raw('COALESCE(appointments.employee_id, services.employee_id)');
+
         $staffPerformance = Appointment::where('appointments.business_id', $businessId)
             ->where('appointments.status', 'completed')
             ->whereBetween('appointments.date', [$startStr, $endStr]) // 👈 Usamos los strings fijos
-            ->leftJoin('employees', 'appointments.employee_id', '=', 'employees.id')
+            ->leftJoin('services', 'appointments.service_id', '=', 'services.id')
+            ->leftJoin('employees', 'employees.id', '=', $effectiveEmployeeId)
             ->select(
                 DB::raw('COALESCE(employees.name, "Personal no asignado o eliminado") as employee_name'),
                 DB::raw('COALESCE(employees.commission_percentage, 0) as commission_rate'),
                 DB::raw('COUNT(appointments.id) as total_appointments'),
                 DB::raw('SUM(appointments.total_price) as gross_generated')
             )
-            ->groupBy('appointments.employee_id', 'employees.name', 'employees.commission_percentage')
+            ->groupBy($effectiveEmployeeId, 'employees.name', 'employees.commission_percentage')
             ->get()
             ->map(function ($row) {
                 // Mantenemos los números puros como flotantes/enteros según PHP decida
                 $row->gross_generated = floatval($row->gross_generated);
                 $gross = $row->gross_generated;
                 $commissionRate = floatval($row->commission_rate);
-                
+                $row->commission_rate = $commissionRate;
+
                 $row->employee_payout = ($gross * $commissionRate) / 100;
                 $row->salon_net_profit = $gross - $row->employee_payout;
                 

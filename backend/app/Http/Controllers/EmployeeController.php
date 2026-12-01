@@ -12,6 +12,21 @@ use Illuminate\Support\Facades\Hash;
 class EmployeeController extends Controller
 {
     /**
+     * Los negocios independientes no gestionan un equipo: su único empleado
+     * se edita desde la configuración de estilista.
+     */
+    private function independentBusinessResponse()
+    {
+        if (Auth::user()?->business?->type !== 'independent') {
+            return null;
+        }
+
+        return response()->json([
+            'message' => 'Los estilistas independientes no pueden gestionar empleados. Usa la configuración de estilista.',
+        ], 403);
+    }
+
+    /**
      * LISTAR EMPLEADOS: Devuelve solo los trabajadores del salón autenticado.
      */
     public function index()
@@ -31,6 +46,10 @@ class EmployeeController extends Controller
      */
     public function store(Request $request)
     {
+        if ($blocked = $this->independentBusinessResponse()) {
+            return $blocked;
+        }
+
         // Normalizamos el teléfono del empleado al formato venezolano (+58XXXXXXXXXX).
         $request->merge([
             'phone' => Phone::normalize($request->input('phone')),
@@ -99,6 +118,10 @@ class EmployeeController extends Controller
      */
     public function update(Request $request, $id)
     {
+        if ($blocked = $this->independentBusinessResponse()) {
+            return $blocked;
+        }
+
         $employee = Employee::where('id', $id)
             ->where('business_id', Auth::user()->business_id)
             ->firstOrFail();
@@ -178,6 +201,10 @@ class EmployeeController extends Controller
      */
     public function destroy($id)
     {
+        if ($blocked = $this->independentBusinessResponse()) {
+            return $blocked;
+        }
+
         $employee = Employee::where('id', $id)
             ->where('business_id', Auth::user()->business_id)
             ->firstOrFail();

@@ -217,7 +217,12 @@ class AppointmentController extends Controller
         // Comparación matemática cronológica estricta (detecta cruces de día y medianoche)
         // Permitir que termine exactamente a la hora de cierre
         if ($startTime->lt($openTime) || $endTime->gt($closeTime)) {
-            return response()->json(['message' => 'La cita se sale del horario de atención del establecimiento.'], 422);
+            return response()->json([
+                'message' => 'La cita se sale del horario de atención del establecimiento.',
+                'errors' => [
+                    'start_time' => ['La cita se sale del horario de atención del establecimiento.'],
+                ],
+            ], 422);
         }
 
         // 3. ESCUDO 2: Anti-Solapamiento (mismo servicio O mismo empleado ocupado)

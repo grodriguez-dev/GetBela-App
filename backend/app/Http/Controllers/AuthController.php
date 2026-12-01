@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\User;
 use App\Models\Business;
+use App\Models\Employee;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -21,26 +22,43 @@ class AuthController extends Controller
             
             // Campos requeridos SOLO si se registra como dueño de negocio
             'business_name' => 'required|string|max:255',
-            'business_type' => 'required|',
-            'modality' => 'required|',
+            'business_type' => 'required|in:salon,independent',
+            'modality' => 'required|in:local,domicilio,hibrido',
         ]);
 
-        $business = Business::create([
-            'name' => $request->business_name,
-            'slug' => Str::slug($request->business_name),
-            'type' => $request->business_type,
-            'modality' => $request->modality ?? 'local',
-        ]);
-            $businessId = $business->id;
-        
-        // Creamos el usuario vinculándolo al negocio (si aplica)
-        $user = User::create([
-            'name' => $request->name,
-            'email' => $request->email,
-            'password' => Hash::make($request->password),
-            'role' => 'owner',
-            'business_id' => $businessId,
-        ]);
+        [$user, $business] = DB::transaction(function () use ($request) {
+            $business = Business::create([
+                'name' => $request->business_name,
+                'slug' => Str::slug($request->business_name),
+                'type' => $request->business_type,
+                'modality' => $request->modality ?? 'local',
+            ]);
+
+            // Creamos el usuario vinculándolo al negocio (si aplica)
+            $user = User::create([
+                'name' => $request->name,
+                'email' => $request->email,
+                'password' => Hash::make($request->password),
+                'role' => 'owner',
+                'business_id' => $business->id,
+            ]);
+
+            // Un estilista independiente es su propio empleado: se crea un único
+            // registro a su nombre para que servicios y citas tengan estilista.
+            if ($request->business_type === 'independent') {
+                Employee::create([
+                    'business_id' => $business->id,
+                    'user_id' => $user->id,
+                    'name' => $request->name,
+                    'specialty' => null,
+                    'phone' => $business->phone,
+                    'commission_percentage' => null,
+                    'is_active' => true,
+                ]);
+            }
+
+            return [$user, $business];
+        });
 
         return response()->json([
             'message' => 'Registro completado con éxito en GetBela',

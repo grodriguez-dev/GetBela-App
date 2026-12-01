@@ -1,7 +1,7 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { Outlet, Link, useNavigate, useLocation, Navigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
-import { ChevronDown, LogOut, Settings, Bell } from "lucide-react";
+import { ChevronDown, LogOut, Settings, Bell, BookOpen } from "lucide-react";
 import Sidebar from "../components/Sidebar";
 import api from "../api/axios";
 
@@ -20,7 +20,6 @@ const DashboardLayout = () => {
     user?.role === "admin"
       ? "GetBela · Super Admin"
       : user?.business?.name || "Nombre del Negocio";
-  const businessLogo = user?.business?.logo; // O el nombre del campo que uses para la ruta de la imagen
   const location = useLocation();
 
   const fetchNotifications = async () => {
@@ -175,6 +174,14 @@ const DashboardLayout = () => {
 
             {dropdownOpen && (
               <div className="absolute right-0 mt-2 w-48 bg-white rounded-xl shadow-lg py-2 text-gray-800 z-50">
+                {user?.role !== "admin" && (
+                  <Link
+                    to="/guia"
+                    className="flex items-center gap-2 px-4 py-2 hover:bg-gray-100"
+                  >
+                    <BookOpen size={16} /> Guía
+                  </Link>
+                )}
                 {user?.role !== "employee" && user?.role !== "admin" && (
                   <Link
                     to="/configuracion"

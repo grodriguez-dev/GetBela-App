@@ -15,6 +15,9 @@ const BusinessForm = ({
 }) => {
   const [formData, setFormData] = useState(initialData);
   const [preview, setPreview] = useState(initialData.logo || null);
+  // El tipo se elige al registrarse y no puede cambiarse después: define
+  // módulos, permisos y si el negocio tiene equipo o un único estilista.
+  const typeLocked = !isEditable || Boolean(initialData?.type);
 
   const handleChange = (e) => {
     const { name, value, files } = e.target;
@@ -115,9 +118,9 @@ const BusinessForm = ({
           <select
             name="type"
             value={formData.type || ""}
-            disabled={!isEditable}
+            disabled={typeLocked}
             onChange={handleChange}
-            className={`w-full p-3 border rounded-xl bg-white ${!isEditable ? "bg-gray-100 cursor-not-allowed" : ""}`}
+            className={`w-full p-3 border rounded-xl bg-white ${typeLocked ? "bg-gray-100 cursor-not-allowed" : ""}`}
           >
             <option value="">-- Seleccione el tipo --</option>
             <option value="salon">Salón de Belleza</option>

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Business;
+use App\Models\Employee;
 use App\Http\Controllers\Controller;
 use App\Support\Phone;
 use Illuminate\Http\Request;
@@ -60,11 +61,20 @@ class BusinessController extends Controller
         if (!$business) {
             return response()->json(['message' => 'Negocio no encontrado'], 404);
         }
+
+        // El tipo de negocio define módulos y permisos; no puede cambiarse
+        // después del registro para evitar estados inconsistentes.
+        if ($request->filled('type') && $request->input('type') !== $business->type) {
+            return response()->json([
+                'message' => 'El tipo de negocio no puede modificarse después del registro.',
+            ], 422);
+        }
+
         $slug = Str::slug($request->name ?? $business->name ?? 'business');
 
         // 2. Preparar los datos
-        // Usamos all() o except para capturar todos los campos enviados
-        $data = $request->only(['name','slug' => $slug, 'type', 'modality', 'phone', 'address', 'description']);
+        $data = $request->only(['name', 'modality', 'phone', 'address', 'description']);
+        $data['slug'] = $slug;
 
         // 3. Lógica del logo
         if ($request->hasFile('logo')) {
@@ -78,9 +88,43 @@ class BusinessController extends Controller
         // 4. Actualizar
         $business->update($data);
 
+        // Un negocio independiente tiene un único empleado que lo representa.
+        // Su teléfono siempre se toma del perfil del negocio.
+        if ($business->type === 'independent') {
+            $this->syncIndependentEmployee($business);
+        }
+
         return response()->json([
             'message' => 'Perfil del negocio actualizado correctamente',
             'business' => $business
         ], 200);
+    }
+
+    /**
+     * Crea (si falta) o sincroniza el empleado único de un negocio independiente.
+     */
+    private function syncIndependentEmployee(Business $business): void
+    {
+        $employee = Employee::where('business_id', $business->id)
+            ->orderBy('id')
+            ->first();
+
+        if ($employee) {
+            $employee->update(['phone' => $business->phone]);
+
+            return;
+        }
+
+        $owner = $business->users()->where('role', 'owner')->first();
+
+        Employee::create([
+            'business_id' => $business->id,
+            'user_id' => $owner?->id,
+            'name' => $owner?->name ?? $business->name,
+            'specialty' => null,
+            'phone' => $business->phone,
+            'commission_percentage' => null,
+            'is_active' => true,
+        ]);
     }
 }

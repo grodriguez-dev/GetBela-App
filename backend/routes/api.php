@@ -14,6 +14,7 @@ use App\Http\Controllers\PublicHomeController;
 use App\Http\Controllers\SaleController;
 use App\Http\Controllers\ServiceController;
 use App\Http\Controllers\SettlementController;
+use App\Http\Controllers\StylistController;
 use App\Http\Controllers\admin\AdminDashboardController;
 use App\Http\Controllers\admin\CategoryController;
 use Illuminate\Http\Request;
@@ -64,6 +65,8 @@ Route::middleware(['auth:sanctum', 'business.active'])->group(function () {
         Route::post('/settlements', [SettlementController::class, 'store']);
         Route::delete('/products/{id}', [ProductController::class, 'destroy']);
         Route::post('/business/update', [BusinessController::class, 'update']);
+        Route::get('/stylist', [StylistController::class, 'show']);
+        Route::put('/stylist', [StylistController::class, 'update']);
     });
 
     Route::middleware('role:owner,employee')->group(function () {
@@ -81,7 +84,9 @@ Route::middleware(['auth:sanctum', 'business.active'])->group(function () {
         Route::post('/products', [ProductController::class, 'store']);
         Route::put('/products/{id}', [ProductController::class, 'update']);
         Route::patch('/products/{id}/stock', [ProductController::class, 'adjustStock']);
-        Route::apiResource('services', ServiceController::class)->except(['show']);
+        // Los empleados solo pueden consultar el catálogo; crear, editar y
+        // eliminar servicios está reservado al dueño (grupo role:owner).
+        Route::get('/services', [ServiceController::class, 'index']);
         Route::get('/services/{id}', [ServiceController::class, 'show']);
         Route::get('/employees', [EmployeeController::class, 'index']);
         Route::get('/categories', [\App\Http\Controllers\admin\CategoryController::class, 'index']);

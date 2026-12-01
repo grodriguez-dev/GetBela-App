@@ -2,8 +2,11 @@
 import React, { useState, useEffect } from "react";
 import api from "../../api/axios"; // Asegura la ruta a tu instancia de axios
 import ServiceForm from "../../components/services/ServiceForm";
+import { useAuth } from "../../context/AuthContext";
 
 const ServiceList = () => {
+  const { user } = useAuth();
+  const isIndependent = user?.business?.type === "independent";
   const [services, setServices] = useState([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedService, setSelectedService] = useState(null);
@@ -196,6 +199,7 @@ const ServiceList = () => {
         onSubmit={handleSaveService}
         categories={categories}
         employees={employees}
+        isIndependent={isIndependent}
         products={allProducts}
         errors={errors}
       />

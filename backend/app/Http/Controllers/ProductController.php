@@ -75,10 +75,15 @@ class ProductController extends Controller
         $request->validate([
             'name' => 'required|string|max:255',
             'brand' => 'nullable|string|max:255',
+            'description' => 'nullable|string',
+            'stock_min' => 'sometimes|required|integer|min:0',
             'purchase_price' => 'required|numeric|min:0',
             'sale_price' => 'nullable|numeric|min:0',
+            'type' => 'sometimes|required|in:uso_interno,venta_publico,mixto',
         ]);
 
+        // El stock actual NO se edita aquí: solo cambia con ventas, citas o el
+        // endpoint de ajuste de stock (adjustStock), para no descuadrar el inventario.
         $product->update($request->only(['name', 'brand', 'description', 'stock_min', 'purchase_price', 'sale_price', 'type']));
 
         return response()->json([

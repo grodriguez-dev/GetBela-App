@@ -1,12 +1,13 @@
-import React from "react";
 import { useLocation, Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import { FEATURES } from "../config/features";
 
 const Sidebar = () => {
   const { user } = useAuth();
   const location = useLocation();
   const isSettings = location.pathname.startsWith("/configuracion");
   const isAdmin = user?.role === "admin";
+  const isIndependent = user?.business?.type === "independent";
 
   return (
     <aside className="w-64 bg-purple-950 min-h-[calc(100vh-4rem)] p-6 text-white sticky top-16 self-start">
@@ -61,6 +62,11 @@ const Sidebar = () => {
             <Link to="/configuracion/business-hours" className="block font-bold">
               🕒 Mi Horario
             </Link>
+            {isIndependent && (
+              <Link to="/configuracion/stylist" className="block font-bold">
+                ✂️ Mi Perfil de Estilista
+              </Link>
+            )}
           </>
         ) : (
           <>
@@ -68,8 +74,8 @@ const Sidebar = () => {
               📊 Dashboard
             </Link>
 
-            {/* Liquidaciones (solo dueño) */}
-            {user?.role === "owner" && (
+            {/* Liquidaciones (solo dueño de salón) */}
+            {user?.role === "owner" && !isIndependent && (
               <Link to="/liquidaciones" className="block text-purple-300">
                 💵 Liquidaciones
               </Link>
@@ -84,7 +90,7 @@ const Sidebar = () => {
                 ⚙️ Configuración
               </Link>
             )}
-            {user?.role !== "employee" && (
+            {user?.role !== "employee" && !isIndependent && (
               <Link to="/employees" className="block text-purple-300">
                 👔 Empleados
               </Link>
@@ -95,9 +101,12 @@ const Sidebar = () => {
             <Link to="/products" className="block text-purple-300">
               🧴 Productos
             </Link>
-            <Link to="/postview" className="block text-purple-300">
-              🛒 Venta
-            </Link>
+            {/* Módulo de vitrina deshabilitado temporalmente. */}
+            {FEATURES.vitrina && (
+              <Link to="/postview" className="block text-purple-300">
+                🛒 Venta
+              </Link>
+            )}
           </>
         )}
       </nav>

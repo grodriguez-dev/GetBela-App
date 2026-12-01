@@ -12,6 +12,20 @@ use Illuminate\Support\Facades\DB;
 class SettlementController extends Controller
 {
     /**
+     * Los estilistas independientes no tienen equipo que liquidar.
+     */
+    private function independentBlockedResponse()
+    {
+        if (Auth::user()?->business?->type !== 'independent') {
+            return null;
+        }
+
+        return response()->json([
+            'message' => 'El módulo de liquidaciones no está disponible para estilistas independientes.',
+        ], 403);
+    }
+
+    /**
      * Muestra la liquidación PENDIENTE de un período (día / semana / mes).
      *
      * Solo cuenta citas completadas que todavía no fueron incluidas en otra
@@ -19,6 +33,10 @@ class SettlementController extends Controller
      */
     public function preview(Request $request)
     {
+        if ($blocked = $this->independentBlockedResponse()) {
+            return $blocked;
+        }
+
         $period = $request->query('period', 'day');
         if (!in_array($period, ['day', 'week', 'month'], true)) {
             $period = 'day';
@@ -54,6 +72,10 @@ class SettlementController extends Controller
      */
     public function store(Request $request)
     {
+        if ($blocked = $this->independentBlockedResponse()) {
+            return $blocked;
+        }
+
         $data = $request->validate([
             'period_type' => 'required|in:day,week,month',
             'date' => 'required|date',
@@ -113,6 +135,10 @@ class SettlementController extends Controller
      */
     public function index(Request $request)
     {
+        if ($blocked = $this->independentBlockedResponse()) {
+            return $blocked;
+        }
+
         $businessId = Auth::user()->business_id;
 
         $settlements = Settlement::where('business_id', $businessId)

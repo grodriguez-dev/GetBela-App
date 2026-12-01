@@ -27,6 +27,7 @@ class EmployeeManagementTest extends TestCase
         $this->business = Business::create([
             'name' => 'Salon Bela Test',
             'slug' => 'salon-bela-test',
+            'type' => 'salon',
             'address' => 'Dirección de Prueba',
             'phone' => '+584129944000'
         ]);

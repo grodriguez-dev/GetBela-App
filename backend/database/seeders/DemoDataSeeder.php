@@ -39,7 +39,7 @@ class DemoDataSeeder extends Seeder
 
         $this->command?->info('Datos de prueba creados.');
         $this->command?->info('Dueños: dueno1@getbela.com ... dueno5@getbela.com / password123');
-        $this->command?->info('Empleados con acceso: empleado1@getbela.com ... empleado5@getbela.com / password123');
+        $this->command?->info('Empleados con acceso (salones): empleado1@getbela.com ... empleado3@getbela.com y empleado5@getbela.com / password123');
     }
 
     /**
@@ -106,7 +106,7 @@ class DemoDataSeeder extends Seeder
 
         $this->createBusinessHours($business);
 
-        User::create([
+        $owner = User::create([
             'name' => $data['owner_name'],
             'email' => $ownerEmail,
             'password' => Hash::make(self::PASSWORD),
@@ -114,7 +114,12 @@ class DemoDataSeeder extends Seeder
             'business_id' => $business->id,
         ]);
 
-        $employees = $this->createEmployees($business, $data['employees'], $employeeEmail, $n);
+        // Un estilista independiente es su propio empleado: no tiene equipo ni
+        // un usuario de empleado adicional.
+        $employees = $data['type'] === 'independent'
+            ? [$this->createIndependentEmployee($business, $owner)]
+            : $this->createEmployees($business, $data['employees'], $employeeEmail, $n);
+
         $services = $this->createServices($business, $data['services'], $employees);
 
         $this->createProducts($business);
@@ -152,6 +157,23 @@ class DemoDataSeeder extends Seeder
                 'is_closed' => true,
             ]
         );
+    }
+
+    /**
+     * Crea el empleado único de un estilista independiente, vinculado a su
+     * propia cuenta y con el teléfono del negocio.
+     */
+    private function createIndependentEmployee(Business $business, User $owner): Employee
+    {
+        return Employee::create([
+            'business_id' => $business->id,
+            'user_id' => $owner->id,
+            'name' => $owner->name,
+            'specialty' => null,
+            'phone' => $business->phone,
+            'commission_percentage' => null,
+            'is_active' => true,
+        ]);
     }
 
     /**
@@ -437,11 +459,6 @@ class DemoDataSeeder extends Seeder
                 'address' => 'Calle Sucre, Local 3, Guanta',
                 'description' => 'Cortes clásicos, barba y afeitado premium.',
                 'owner_name' => 'Daniel Martínez',
-                'employees' => [
-                    ['name' => 'Miguel Ángel Rojas', 'specialty' => 'Barbero', 'commission' => 45],
-                    ['name' => 'Luis Fernando Gómez', 'specialty' => 'Barbero', 'commission' => 40],
-                    ['name' => 'Andrés Soto', 'specialty' => 'Barbero', 'commission' => 35],
-                ],
                 'services' => [
                     ['name' => 'Corte Clásico', 'category' => 'Cabello', 'price' => 10, 'duration' => 30],
                     ['name' => 'Corte + Barba', 'category' => 'Cabello', 'price' => 15, 'duration' => 45],

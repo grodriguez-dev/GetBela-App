@@ -39,21 +39,32 @@ const ProductForm = ({ isOpen, onClose, initialData, onSubmit, errors = {} }) =>
   const handleChange = (e) => {
     const { name, value, type } = e.target;
 
-const numericFields = ['stock_current', 'stock_min', 'purchase_price', 'sale_price'];
-    if (numericFields.includes(name)) {
+    // El stock solo admite enteros; los precios sí admiten decimales.
+    const integerFields = ['stock_current', 'stock_min'];
+    const decimalFields = ['purchase_price', 'sale_price'];
+
+    if (integerFields.includes(name)) {
+      const cleanValue = value.replace(/[^0-9]/g, '');
+
+      setFormData((prev) => ({ ...prev, [name]: cleanValue }));
+    } else if (decimalFields.includes(name)) {
       const cleanValue = value.replace(/[^0-9.]/g, '').replace(/(\..*)\./g, '$1');
-    
+
       setFormData((prev) => ({ ...prev, [name]: cleanValue }));
     } else {
-        setFormData({ ...formData, [name]: value });
+      setFormData((prev) => ({ ...prev, [name]: value }));
     }
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    // Aquí llamarías a tu función de API (POST o PUT)
-    // await api.post('/products', formData);
-    onSubmit(formData);
+
+    // Al editar, el stock actual no se envía: solo se modifica desde el
+    // botón "+ Agregar stock" (endpoint de ajuste de inventario).
+    const payload = { ...formData };
+    if (isEditing) delete payload.stock_current;
+
+    onSubmit(payload);
   };
 
   const renderError = (field) =>
@@ -124,9 +135,20 @@ const numericFields = ['stock_current', 'stock_min', 'purchase_price', 'sale_pri
           name="stock_current"
           value={formData.stock_current}
           onChange={handleChange}
-          className="w-full border p-2 rounded"
+          disabled={isEditing}
+          className={`w-full border p-2 rounded ${
+            isEditing
+              ? "bg-gray-100 text-gray-500 cursor-not-allowed"
+              : ""
+          }`}
           placeholder="0"
         />
+        {isEditing && (
+          <span className="text-gray-500 text-xs mt-1 block">
+            El stock se modifica con el botón{" "}
+            <span className="font-semibold">+ Agregar stock</span>.
+          </span>
+        )}
         {renderError("stock_current")}
       </div>
 

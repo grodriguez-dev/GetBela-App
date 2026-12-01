@@ -30,6 +30,7 @@ class CatalogManagementTest extends TestCase
         $this->business = Business::create([
             'name' => 'Bela Test Studio',
             'slug' => 'bela-test-studio',
+            'type' => 'salon',
             'address' => 'Dirección de Prueba',
             'phone' => '+584120000000'
         ]);
@@ -50,7 +51,9 @@ class CatalogManagementTest extends TestCase
     {
         $this->actingAs($this->user, 'sanctum');
 
-        $employee = Employee::factory()->create();
+        $employee = Employee::factory()->create([
+            'business_id' => $this->business->id,
+        ]);
         
         // 1. CREACIÓN (POST)
         $response = $this->postJson('/api/services', [
@@ -130,6 +133,72 @@ class CatalogManagementTest extends TestCase
             'type' => 'venta_publico',
             'purchase_price' => 14.00
         ])->assertStatus(200);
+    }
+
+    /** @test */
+    public function test_it_does_not_update_the_current_stock_through_product_edit()
+    {
+        $this->actingAs($this->user, 'sanctum');
+
+        $product = Product::factory()->create([
+            'business_id' => $this->business->id,
+            'stock_current' => 10,
+            'stock_min' => 2,
+        ]);
+
+        $this->putJson("/api/products/{$product->id}", [
+            'name' => $product->name,
+            'purchase_price' => $product->purchase_price,
+            'stock_current' => 3,
+            'stock_min' => 4,
+        ])->assertStatus(200)
+            ->assertJsonPath('product.stock_current', 10)
+            ->assertJsonPath('product.stock_min', 4);
+
+        $this->assertDatabaseHas('products', [
+            'id' => $product->id,
+            'stock_current' => 10,
+            'stock_min' => 4,
+        ]);
+    }
+
+    /** @test */
+    public function test_it_adds_stock_through_the_stock_adjustment_endpoint()
+    {
+        $this->actingAs($this->user, 'sanctum');
+
+        $product = Product::factory()->create([
+            'business_id' => $this->business->id,
+            'stock_current' => 10,
+        ]);
+
+        $this->patchJson("/api/products/{$product->id}/stock", [
+            'action' => 'add',
+            'quantity' => 5,
+        ])->assertStatus(200)
+            ->assertJsonPath('product.stock_current', 15);
+
+        $this->assertDatabaseHas('products', [
+            'id' => $product->id,
+            'stock_current' => 15,
+        ]);
+    }
+
+    /** @test */
+    public function test_it_rejects_invalid_stock_adjustment_quantities()
+    {
+        $this->actingAs($this->user, 'sanctum');
+
+        $product = Product::factory()->create([
+            'business_id' => $this->business->id,
+            'stock_current' => 10,
+        ]);
+
+        $this->patchJson("/api/products/{$product->id}/stock", [
+            'action' => 'add',
+            'quantity' => 0,
+        ])->assertStatus(422)
+            ->assertJsonValidationErrors(['quantity']);
     }
 
     /** @test */

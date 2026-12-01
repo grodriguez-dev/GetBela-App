@@ -326,7 +326,7 @@ class AppointmentFlowTest extends TestCase
         // --- ASERCIONES ---
         $response->assertStatus(422);
         $response->assertJsonFragment([
-            'message' => 'El horario solicitado o la especialista se encuentra ocupada en ese rango de tiempo.'
+            'message' => 'El empleado María Estilista está ocupado. Estará disponible a las 10:05.'
         ]);
 
         $this->assertDatabaseCount('appointments', 1);
@@ -800,7 +800,7 @@ class AppointmentFlowTest extends TestCase
             'service_id' => $this->service->id,
             'client_id'   => $client->id,
             'status'      => 'pending',
-            'date'        => now()->format('Y-m-d'),
+            'date'        => now()->addDay()->format('Y-m-d'),
             'start_time'  => '12:00:00',
             'end_time'    => '13:00:00'
         ]);
@@ -843,8 +843,10 @@ class AppointmentFlowTest extends TestCase
                 'service_id' => $service->id,
                 'client_name' => 'María Alejandra',
                 'client_phone' => '+584141112233',
-                'date' => now()->format('Y-m-d'),
-                'start_time' => now()->copy()->addHours(2)->format('H:i:s'),
+                // Usamos una fecha futura para que la cita no dependa de la
+                // hora real en la que se ejecute la suite.
+                'date' => now()->addDay()->format('Y-m-d'),
+                'start_time' => '10:00:00',
             ]);
 
         // Debe responder 201 (Creado)

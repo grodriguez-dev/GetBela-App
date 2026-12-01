@@ -1,6 +1,7 @@
-import React, { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { useAuth } from "../context/AuthContext";
 import api from "../api/axios";
+import { FEATURES } from "../config/features";
 import {
   Wallet,
   CalendarCheck,
@@ -161,9 +162,23 @@ const Dashboard = () => {
   const topProducts = data?.top_products_sold ?? [];
   const timeline = data?.revenue_timeline ?? [];
 
+  // La vitrina está deshabilitada temporalmente: sus tarjetas y gráficos no
+  // se muestran, y los totales se calculan solo con servicios.
+  const showVitrina = FEATURES.vitrina;
+  const completedAppointments = Number(summary.completed_appointments) || 0;
+  const serviceRevenue = Number(summary.revenue_from_services) || 0;
+  const totalRevenue = showVitrina
+    ? Number(summary.total_gross_combined) || 0
+    : serviceRevenue;
+  const averageTicket = showVitrina
+    ? Number(summary.average_ticket) || 0
+    : completedAppointments > 0
+      ? serviceRevenue / completedAppointments
+      : 0;
+
   /* ---- Datos para gráficas ---- */
   const pieData = [
-    { name: "Servicios (citas)", value: Number(summary.revenue_from_services) || 0 },
+    { name: "Servicios (citas)", value: serviceRevenue },
     { name: "Vitrina (productos)", value: Number(summary.revenue_from_vitrina) || 0 },
   ].filter((d) => d.value > 0);
 
@@ -188,22 +203,26 @@ const Dashboard = () => {
   const statsCards = [
     {
       label: "Ingresos totales",
-      value: summary.total_gross_combined,
+      value: totalRevenue,
       icon: <Wallet size={18} />,
-      sub: "Citas completadas + vitrina",
+      sub: showVitrina ? "Citas completadas + vitrina" : "Citas completadas",
     },
     {
       label: "Por servicios",
-      value: summary.revenue_from_services,
+      value: serviceRevenue,
       icon: <CalendarCheck size={18} />,
       sub: "Citas completadas",
     },
-    {
-      label: "Por vitrina",
-      value: summary.revenue_from_vitrina,
-      icon: <ShoppingBag size={18} />,
-      sub: "Ventas de productos",
-    },
+    ...(showVitrina
+      ? [
+          {
+            label: "Por vitrina",
+            value: summary.revenue_from_vitrina,
+            icon: <ShoppingBag size={18} />,
+            sub: "Ventas de productos",
+          },
+        ]
+      : []),
     {
       label: "Proyección",
       value: summary.total_projected_services,
@@ -332,18 +351,19 @@ const Dashboard = () => {
             </span>
           </div>
           <p className="mt-2 text-3xl font-extrabold">
-            {formatMoney(summary.average_ticket)}
+            {formatMoney(averageTicket)}
           </p>
         </div>
       </div>
 
       {/* Fila 1: Pastel + Barras (staff) */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* GRÁFICA DE PASTEL */}
-        <Card
-          title="Distribución de ingresos"
-          subtitle="Participación de cada fuente de ingreso"
-        >
+      <div className={`grid grid-cols-1 ${showVitrina ? "lg:grid-cols-2" : ""} gap-6`}>
+        {/* GRÁFICA DE PASTEL (incluye vitrina, se oculta si el módulo está apagado) */}
+        {showVitrina && (
+          <Card
+            title="Distribución de ingresos"
+            subtitle="Participación de cada fuente de ingreso"
+          >
           {pieData.length === 0 ? (
             <EmptyState message="Aún no hay ingresos registrados en este período." />
           ) : (
@@ -381,7 +401,8 @@ const Dashboard = () => {
               </ResponsiveContainer>
             </div>
           )}
-        </Card>
+          </Card>
+        )}
 
         {/* GRÁFICA DE BARRAS (STAFF) */}
         <Card
@@ -439,9 +460,16 @@ const Dashboard = () => {
       {/* Fila 2: Gráfica de coordenadas (área) */}
       <Card
         title="Evolución de ingresos"
-        subtitle="Ingresos por servicios y vitrina en el tiempo"
+        subtitle={
+          showVitrina
+            ? "Ingresos por servicios y vitrina en el tiempo"
+            : "Ingresos por servicios en el tiempo"
+        }
       >
-        {timeline.length === 0 || timeline.every((t) => t.total_revenue === 0) ? (
+        {timeline.length === 0 ||
+        !timeline.some((t) =>
+          Number(showVitrina ? t.total_revenue : t.services_revenue) > 0,
+        ) ? (
           <EmptyState message="Aún no hay movimientos de ingresos en este período." />
         ) : (
           <div className="h-80">
@@ -452,10 +480,12 @@ const Dashboard = () => {
                     <stop offset="0%" stopColor={COLORS.purple800} stopOpacity={0.35} />
                     <stop offset="100%" stopColor={COLORS.purple800} stopOpacity={0.02} />
                   </linearGradient>
-                  <linearGradient id="gradSales" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor={COLORS.purple400} stopOpacity={0.35} />
-                    <stop offset="100%" stopColor={COLORS.purple400} stopOpacity={0.02} />
-                  </linearGradient>
+                  {showVitrina && (
+                    <linearGradient id="gradSales" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor={COLORS.purple400} stopOpacity={0.35} />
+                      <stop offset="100%" stopColor={COLORS.purple400} stopOpacity={0.02} />
+                    </linearGradient>
+                  )}
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" stroke="#f3e8ff" vertical={false} />
                 <XAxis
@@ -495,25 +525,28 @@ const Dashboard = () => {
                   strokeWidth={2.5}
                   fill="url(#gradServices)"
                 />
-                <Area
-                  type="monotone"
-                  dataKey="sales_revenue"
-                  name="Vitrina"
-                  stroke={COLORS.purple500}
-                  strokeWidth={2.5}
-                  fill="url(#gradSales)"
-                />
+                {showVitrina && (
+                  <Area
+                    type="monotone"
+                    dataKey="sales_revenue"
+                    name="Vitrina"
+                    stroke={COLORS.purple500}
+                    strokeWidth={2.5}
+                    fill="url(#gradSales)"
+                  />
+                )}
               </AreaChart>
             </ResponsiveContainer>
           </div>
         )}
       </Card>
 
-      {/* Fila 3: Top productos (barras horizontales) */}
-      <Card
-        title="Top productos vendidos"
-        subtitle="Productos con mayores ingresos por vitrina"
-      >
+      {/* Fila 3: Top productos (gráfico exclusivo de vitrina, deshabilitado) */}
+      {showVitrina && (
+        <Card
+          title="Top productos vendidos"
+          subtitle="Productos con mayores ingresos por vitrina"
+        >
         {productsData.length === 0 ? (
           <EmptyState message="No se registraron ventas de productos en este período." />
         ) : (
@@ -564,7 +597,8 @@ const Dashboard = () => {
             </ResponsiveContainer>
           </div>
         )}
-      </Card>
+        </Card>
+      )}
     </div>
   );
 };

@@ -2,13 +2,55 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Employee;
 use App\Models\Service;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
 
 class ServiceController extends Controller
 {   
+    /**
+     * En un negocio independiente solo existe un estilista: el dueño.
+     * Se asigna automáticamente para que el módulo de servicios no dependa
+     * de la gestión de empleados.
+     */
+    private function effectiveEmployeeId(Request $request, ?int $fallback = null): ?int
+    {
+        $business = $request->user()->business;
+
+        if (!$business) {
+            return null;
+        }
+
+        if ($business->type === 'independent') {
+            $employee = Employee::where('business_id', $business->id)
+                ->orderBy('id')
+                ->first();
+
+            if (!$employee) {
+                $owner = $business->users()->where('role', 'owner')->first();
+
+                $employee = Employee::create([
+                    'business_id' => $business->id,
+                    'user_id' => $owner?->id,
+                    'name' => $owner?->name ?? $business->name,
+                    'specialty' => null,
+                    'phone' => $business->phone,
+                    'commission_percentage' => null,
+                    'is_active' => true,
+                ]);
+            }
+
+            return $employee->id;
+        }
+
+        return $request->filled('employee_id')
+            ? (int) $request->input('employee_id')
+            : $fallback;
+    }
+
     /**
      * 1. LISTAR SERVICIOS: Devuelve solo los servicios del negocio del usuario logueado.
      */
@@ -35,7 +77,12 @@ class ServiceController extends Controller
         }
         $request->validate([
             'category_id' => 'required|exists:categories,id',
-            'employee_id' => 'nullable|exists:employees,id',
+            'employee_id' => [
+                'nullable',
+                Rule::exists('employees', 'id')->where(
+                    fn ($query) => $query->where('business_id', $request->user()->business_id)
+                ),
+            ],
             'name' => 'required|string|max:255',
             'description' => 'nullable|string',
             'image_url' => 'nullable|image|mimes:jpeg,png,webp|max:2048',
@@ -49,6 +96,7 @@ class ServiceController extends Controller
 
         $data = $request->except(['image']);
         $data['business_id'] = $request->user()->business->id;
+        $data['employee_id'] = $this->effectiveEmployeeId($request);
 
         if ($request->hasFile('image_url')) {
             $path = $request->file('image_url')->store('services', 'public');
@@ -108,7 +156,12 @@ class ServiceController extends Controller
 
         $request->validate([
             'category_id' => 'required|exists:categories,id',
-            'employee_id' => 'nullable|exists:employees,id',
+            'employee_id' => [
+                'nullable',
+                Rule::exists('employees', 'id')->where(
+                    fn ($query) => $query->where('business_id', $request->user()->business_id)
+                ),
+            ],
             'name' => 'required|string|max:255',
             'price' => 'required|numeric|min:0',
             'description' => 'nullable|string',
@@ -121,6 +174,7 @@ class ServiceController extends Controller
 
         // 2. Preparar datos sin incluir la imagen ni los productos todavía
         $data = $request->except(['image_url', 'products']);
+        $data['employee_id'] = $this->effectiveEmployeeId($request, $service->employee_id);
 
         // 3. Lógica de Imagen (si viene una nueva)
         if ($request->hasFile('image_url')) {
