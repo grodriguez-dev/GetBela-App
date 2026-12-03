@@ -1,6 +1,5 @@
 import { useState } from "react";
 import {
-  Clock,
   ExternalLink,
   PlayCircle,
   Search,
@@ -8,75 +7,84 @@ import {
   Video,
 } from "lucide-react";
 
-// TODO: reemplazar por la URL real del canal cuando esté disponible.
-const YOUTUBE_CHANNEL_URL = "";
+const YOUTUBE_PLAYLIST_URL =
+  "https://www.youtube.com/playlist?list=PLUbCYf8lNUxw";
 
+const youtubeWatchUrl = (videoId) =>
+  `https://www.youtube.com/watch?v=${videoId}`;
+
+const youtubeThumbnail = (videoId) =>
+  `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`;
+
+// Para agregar un video nuevo, añade su ID de YouTube, título y descripción.
 const videos = [
   {
-    id: 1,
-    title: "Primeros pasos en GetBela",
+    id: "6glz75Xywz4",
+    title: "Cómo entrar a Configuraciones si eres un salón de belleza",
     description:
-      "Configura tu negocio, tu horario y deja todo listo para recibir tus primeras citas.",
-    duration: "04:32",
-    category: "Inicio",
+      "Aprende a entrar a Configuraciones y deja listo tu perfil, preferencias y datos del negocio.",
+    category: "Configuración",
     level: "Básico",
     gradient: "from-purple-600 via-fuchsia-500 to-pink-400",
   },
   {
-    id: 2,
-    title: "Cómo registrar tus servicios",
+    id: "32-51oS5ALU",
+    title: "Cómo entrar a Configuraciones si eres estilista independiente",
     description:
-      "Crea servicios, asigna precios, duración, categorías y estilista en pocos minutos.",
-    duration: "06:15",
-    category: "Servicios",
+      "Configura tu cuenta de estilista independiente: perfil, preferencias y datos personales.",
+    category: "Configuración",
     level: "Básico",
     gradient: "from-indigo-600 via-purple-500 to-fuchsia-400",
   },
   {
-    id: 3,
-    title: "Gestiona tu agenda y tus citas",
+    id: "gmJH6su0hSQ",
+    title: "Cómo registrar a un empleado",
     description:
-      "Aprende a confirmar, iniciar y finalizar citas, además de gestionar bloqueos de horario.",
-    duration: "08:40",
-    category: "Citas",
-    level: "Intermedio",
+      "Registra al profesional que atenderá a tus clientes y déjalo listo para asignarle citas y servicios.",
+    category: "Empleados",
+    level: "Básico",
     gradient: "from-violet-700 via-purple-500 to-indigo-400",
   },
   {
-    id: 4,
-    title: "Controla tu inventario",
+    id: "Dpcy5KMq0wI",
+    title: "Cómo registrar productos de servicio",
     description:
-      "Registra productos, ajusta existencias y configura alertas de stock mínimo.",
-    duration: "05:48",
+      "Registra los productos e insumos que usa cada servicio y mantén tu inventario al día.",
     category: "Productos",
     level: "Intermedio",
     gradient: "from-fuchsia-700 via-pink-500 to-rose-400",
   },
   {
-    id: 5,
-    title: "Ventas y cierre de caja",
+    id: "Ot2X_CIRs9g",
+    title: "Cómo crear los servicios",
     description:
-      "Registra ventas de productos, revisa ingresos y entiende el resumen financiero.",
-    duration: "07:10",
-    category: "Ventas",
-    level: "Intermedio",
+      "Define cada servicio, su duración, precio y el profesional que lo realiza.",
+    category: "Servicios",
+    level: "Básico",
     gradient: "from-purple-800 via-violet-600 to-blue-400",
   },
   {
-    id: 6,
-    title: "Consejos para hacer crecer tu negocio",
+    id: "ehQ0JMJC094",
+    title: "Cómo gestionar las citas",
     description:
-      "Buenas prácticas para organizar tu equipo, fidelizar clientes y mejorar tu catálogo.",
-    duration: "09:25",
-    category: "Crecimiento",
-    level: "Avanzado",
+      "Inicia una cita agendada, consulta sus detalles y lleva el control de tus reservas.",
+    category: "Citas",
+    level: "Intermedio",
     gradient: "from-rose-600 via-fuchsia-500 to-purple-400",
+  },
+  {
+    id: "kb4dEem8r8k",
+    title: "Cómo usar el Dashboard y el módulo de liquidaciones",
+    description:
+      "Consulta las gráficas de tu negocio y aprende dónde revisar la información clave de tu operación.",
+    category: "Dashboard",
+    level: "Intermedio",
+    gradient: "from-fuchsia-800 via-purple-600 to-indigo-400",
   },
 ];
 
 const Guide = () => {
   const [search, setSearch] = useState("");
-  const [showSoonMessage, setShowSoonMessage] = useState(false);
 
   const filteredVideos = videos.filter((video) => {
     const term = search.trim().toLowerCase();
@@ -88,20 +96,6 @@ const Guide = () => {
       video.category.toLowerCase().includes(term)
     );
   });
-
-  const handleChannelClick = (event) => {
-    if (!YOUTUBE_CHANNEL_URL) {
-      event.preventDefault();
-      setShowSoonMessage(true);
-    }
-  };
-
-  const handleVideoClick = (event, video) => {
-    if (!video.url && !YOUTUBE_CHANNEL_URL) {
-      event.preventDefault();
-      setShowSoonMessage(true);
-    }
-  };
 
   return (
     <div className="w-full max-w-6xl">
@@ -123,18 +117,17 @@ const Guide = () => {
 
           <div className="mt-6 flex flex-wrap items-center gap-3">
             <a
-              href={YOUTUBE_CHANNEL_URL || "#"}
-              target={YOUTUBE_CHANNEL_URL ? "_blank" : undefined}
-              rel={YOUTUBE_CHANNEL_URL ? "noreferrer" : undefined}
-              onClick={handleChannelClick}
+              href={YOUTUBE_PLAYLIST_URL}
+              target="_blank"
+              rel="noreferrer"
               className="inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-bold text-purple-950 transition hover:bg-purple-50"
             >
               <Video size={18} />
-              Visitar canal de YouTube
+              Ver playlist completa
               <ExternalLink size={14} />
             </a>
             <span className="inline-flex items-center gap-2 rounded-xl border border-white/20 px-4 py-3 text-xs text-purple-100">
-              <Clock size={14} /> Canal disponible próximamente
+              <PlayCircle size={14} /> {videos.length} guías disponibles
             </span>
           </div>
         </div>
@@ -144,7 +137,7 @@ const Guide = () => {
         <div>
           <h2 className="text-2xl font-bold text-purple-950">Lista de videos</h2>
           <p className="mt-1 text-sm text-gray-500">
-            Selecciona una guía para verla en nuestro canal.
+            Selecciona una guía para verla en nuestro canal de YouTube.
           </p>
         </div>
 
@@ -163,13 +156,6 @@ const Guide = () => {
         </div>
       </div>
 
-      {showSoonMessage && (
-        <div className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
-          El enlace del canal de YouTube estará disponible muy pronto. La lista
-          de guías ya está preparada para cuando lo conectemos.
-        </div>
-      )}
-
       {filteredVideos.length === 0 ? (
         <div className="mt-8 rounded-3xl border border-dashed border-purple-200 bg-white p-12 text-center">
           <PlayCircle className="mx-auto text-purple-300" size={44} />
@@ -177,7 +163,8 @@ const Guide = () => {
             No encontramos guías con esa búsqueda
           </h3>
           <p className="mt-1 text-sm text-gray-500">
-            Prueba con otra palabra, por ejemplo “citas”, “productos” o “ventas”.
+            Prueba con otra palabra, por ejemplo “citas”, “servicios” o
+            “configuración”.
           </p>
         </div>
       ) : (
@@ -185,21 +172,29 @@ const Guide = () => {
           {filteredVideos.map((video) => (
             <a
               key={video.id}
-              href={video.url || YOUTUBE_CHANNEL_URL || "#"}
-              target={video.url || YOUTUBE_CHANNEL_URL ? "_blank" : undefined}
-              rel={video.url || YOUTUBE_CHANNEL_URL ? "noreferrer" : undefined}
-              onClick={(event) => handleVideoClick(event, video)}
+              href={youtubeWatchUrl(video.id)}
+              target="_blank"
+              rel="noreferrer"
               className="group overflow-hidden rounded-3xl border border-purple-100 bg-white shadow-sm transition duration-200 hover:-translate-y-1 hover:shadow-xl"
             >
               <div
-                className={`relative flex aspect-video items-center justify-center bg-gradient-to-br ${video.gradient}`}
+                className={`relative flex aspect-video items-center justify-center overflow-hidden bg-gradient-to-br ${video.gradient}`}
               >
-                <div className="absolute inset-0 bg-black/10 transition group-hover:bg-black/20" />
+                <img
+                  src={youtubeThumbnail(video.id)}
+                  alt={video.title}
+                  loading="lazy"
+                  className="absolute inset-0 h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                  onError={(event) => {
+                    event.currentTarget.style.display = "none";
+                  }}
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/10 to-black/5 transition group-hover:from-black/75" />
                 <span className="relative flex h-16 w-16 items-center justify-center rounded-full bg-white/90 text-purple-800 shadow-lg transition group-hover:scale-110">
                   <PlayCircle size={34} />
                 </span>
-                <span className="absolute bottom-3 right-3 rounded-md bg-black/60 px-2 py-1 text-xs font-semibold text-white">
-                  {video.duration}
+                <span className="absolute bottom-3 right-3 rounded-md bg-black/65 px-2 py-1 text-xs font-semibold text-white">
+                  YouTube
                 </span>
                 <span className="absolute left-3 top-3 rounded-full bg-white/90 px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-purple-800">
                   {video.category}
@@ -219,7 +214,7 @@ const Guide = () => {
                   {video.description}
                 </p>
                 <span className="mt-4 inline-flex items-center gap-1 text-sm font-bold text-purple-800">
-                  Ver guía
+                  Ver en YouTube
                   <ExternalLink size={14} />
                 </span>
               </div>
@@ -231,13 +226,21 @@ const Guide = () => {
       <div className="mt-8 rounded-3xl border border-purple-100 bg-white p-6 text-center shadow-sm">
         <Video className="mx-auto text-red-500" size={30} />
         <h3 className="mt-2 font-bold text-purple-950">
-          Muy pronto tendrás todas las guías en video
+          Explora la serie completa
         </h3>
         <p className="mx-auto mt-1 max-w-xl text-sm text-gray-500">
-          Estamos preparando contenido nuevo para ayudarte a dominar GetBela.
-          Cuando el canal esté listo, todos los videos de esta lista se abrirán
-          directamente en YouTube.
+          Puedes ver todos los videos en orden desde nuestra playlist de YouTube
+          y suscribirte para no perderte las próximas guías.
         </p>
+        <a
+          href={YOUTUBE_PLAYLIST_URL}
+          target="_blank"
+          rel="noreferrer"
+          className="mt-4 inline-flex items-center gap-2 rounded-xl bg-purple-950 px-5 py-2.5 text-sm font-bold text-white transition hover:bg-purple-800"
+        >
+          <Video size={16} /> Ver playlist completa
+          <ExternalLink size={14} />
+        </a>
       </div>
     </div>
   );
