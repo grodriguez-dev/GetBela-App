@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import PhoneInput from "./PhoneInput";
+import { apiUrl } from "../api/apiUrl";
 
 // Componente auxiliar para el mensaje de error
 const ErrorMessage = ({ message }) => (
@@ -69,7 +70,7 @@ const BusinessForm = ({
                       typeof formData.logo === "string" &&
                       formData.logo.trim() !== "" &&
                       !formData.logo.startsWith("http")
-                    ? `http://localhost:8000/storage/${formData.logo}`
+                    ? apiUrl(`/storage/${formData.logo}`)
                     : formData.logo && typeof formData.logo === "string" && formData.logo.trim() !== ""
                       ? formData.logo
                       : undefined

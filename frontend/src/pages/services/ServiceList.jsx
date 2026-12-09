@@ -3,6 +3,7 @@ import React, { useState, useEffect } from "react";
 import api from "../../api/axios"; // Asegura la ruta a tu instancia de axios
 import ServiceForm from "../../components/services/ServiceForm";
 import { useAuth } from "../../context/AuthContext";
+import { apiUrl } from "../../api/apiUrl";
 
 const ServiceList = () => {
   const { user } = useAuth();
@@ -147,7 +148,7 @@ const ServiceList = () => {
               <td className="p-4">
                 {service.image_url ? (
                   <img
-                    src={`http://localhost:8000/storage/${service.image_url}`}
+                    src={apiUrl(`/storage/${service.image_url}`)}
                     alt={service.name}
                     className="w-12 h-12 rounded object-cover" // Cuadrada 12x12
                   />

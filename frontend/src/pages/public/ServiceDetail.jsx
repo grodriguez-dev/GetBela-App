@@ -12,6 +12,7 @@ import {
   CheckCircle2,
 } from "lucide-react";
 import AppointmentForm from "../../components/public/AppointmentForm";
+import { apiUrl } from "../../api/apiUrl";
 
 const ServiceDetail = () => {
   const { id } = useParams();
@@ -97,7 +98,7 @@ const ServiceDetail = () => {
                 src={
                   service.image_url.startsWith("http")
                     ? service.image_url
-                    : `http://localhost:8000/storage/${service.image_url}`
+                    : apiUrl(`/storage/${service.image_url}`)
                 }
                 alt={service.name}
                 className="w-full h-full object-cover"

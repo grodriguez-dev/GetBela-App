@@ -9,6 +9,7 @@ import { Autoplay, Pagination, Navigation } from 'swiper/modules';
 import 'swiper/css';
 import 'swiper/css/pagination';
 import 'swiper/css/navigation';
+import { apiUrl } from "../../api/apiUrl";
 
 const HomeCatalog = () => {
   const { searchQuery } = useSearch();
@@ -98,7 +99,7 @@ const HomeCatalog = () => {
                 const imageSrc = banner.image?.startsWith('http')
                   ? banner.image
                   : banner.image?.startsWith('/storage/')
-                    ? `http://localhost:8000${banner.image}`
+                    ? apiUrl(`${banner.image}`)
                     : banner.image;
 
                 const slideContent = (

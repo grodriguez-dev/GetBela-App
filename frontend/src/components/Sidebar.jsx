@@ -1,6 +1,7 @@
 import { useLocation, Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { FEATURES } from "../config/features";
+import { apiUrl } from "../api/apiUrl";
 
 const Sidebar = () => {
   const { user } = useAuth();
@@ -20,7 +21,7 @@ const Sidebar = () => {
             </span>
             {user.business.logo && (
               <img
-                src={`http://localhost:8000/storage/${user.business.logo}`}
+                src={apiUrl(`/storage/${user.business.logo}`)}
                 alt="Logo"
                 className="absolute inset-0 w-full h-full object-cover"
                 onError={(e) => {
