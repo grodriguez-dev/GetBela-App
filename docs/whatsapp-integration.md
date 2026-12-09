@@ -1,248 +1,187 @@
-# Integración de WhatsApp para confirmación de citas
+# Integración de WhatsApp para GetBela
+
+Envía mensajes de WhatsApp automáticamente cuando cambia el estado de una cita.
 
 ## Objetivo
 
-Enviar un mensaje de WhatsApp automáticamente cuando un cliente agenda una cita en la aplicación.
+Cuando un negocio confirma o cancela una cita, el cliente recibe un WhatsApp
+automático. El envío sale del backend, después de guardar el cambio de estado,
+para que el mensaje exista siempre que la reserva se haya procesado bien.
 
-Este proyecto ya tiene el flujo de reserva en:
+## Cómo funciona
 
-- Frontend: `frontend/src/components/public/AppointmentForm.jsx`
-- Backend: `backend/app/Http/Controllers/AppointmentController.php`
+Hay dos piezas:
 
-La mejor forma de hacerlo es desde el backend, tras guardar la cita, para evitar fallos del frontend y garantizar que el mensaje salga siempre que la reserva sea exitosa.
+1. **El daemon** (`/opt/wa/daemon.js`, `whatsapp-web.js`) mantiene la sesión de
+   WhatsApp Web vinculada y expone una API HTTP mínima.
+2. **El gateway** (`app/Services/WhatsAppGateway.php`) habla con ese daemon.
 
----
+El daemon usa el mismo protocolo que la web de WhatsApp (WebSocket), así que
+**no necesita una cuenta de Meta Business, ni un número dedicado, ni una
+plantilla aprobada**. Es lo que permite usar un número personal ya vinculado.
 
-## 1) Requisitos
+### Flujo real
 
-Necesitas:
+1. El owner cambia el estado de la cita en la app.
+2. `AppointmentObserver::updated()` detecta el cambio de `status`.
+3. El observer llama a `WhatsAppGateway::send()`.
+4. El gateway hace `POST` al daemon, que ya tiene la sesión vinculada.
+5. El daemon envía el mensaje por WebSocket y devuelve el id del mensaje.
+6. Laravel registra el envío (o el error) en el log.
 
-- Un número de WhatsApp Business
-- Acceso a Meta Business Suite
-- Un token de acceso de WhatsApp Business API
-- El ID del número de teléfono
-- Una plantilla aprobada de WhatsApp
+Un fallo en el envío **nunca** rompe el cambio de estado de la cita: se registra
+y la agenda sigue su curso.
 
----
+## El daemon
 
-## 2) Crear la plantilla en Meta
+| | |
+|---|---|
+| Ubicación | `/opt/wa/daemon.js` |
+| Servicio | `getbela-wa.service` (systemd, `Restart=always`) |
+| Sesión | `/opt/wa/sessions/getbela` (persistente: el QR se escanea una sola vez) |
+| QR | `/opt/wa/shots/getbela-qr.png` |
+| Log | `/opt/wa/logs/daemon.log` |
+| API | `127.0.0.1:8790` → `172.20.0.1:8790` (solo el bridge de Docker) |
 
-En Meta Business Suite:
+### API del daemon
 
-1. Ve a WhatsApp
-2. Configuración > Plantillas de mensajes
-3. Crea una nueva plantilla
-4. Usa un nombre como: `appointment_confirmed`
-5. Configura lenguaje español (`es_ES`)
-6. Añade un mensaje tipo:
-
-```text
-Hola {{1}},
-Tu cita para {{2}} quedó reservada para el {{3}} a las {{4}}.
-Gracias por confiar en nosotros.
+```
+GET  /health   -> "ok"
+GET  /state    -> { status, account, qrReady, qrPath, lastError }
+GET  /qr       -> el QR en PNG
+POST /send     -> { "to": "<digitos>", "text": "..." }
 ```
 
-Esto permitirá enviar mensajes con los datos reales de la cita.
+`status` puede ser `ready`, `awaiting_qr`, `authenticated` o `disconnected`.
 
----
+### Por qué el contenedor del backend lo alcanza
 
-## 3) Configurar variables de entorno
+El daemon escucha en `172.20.0.1:8790`, que es la IP del bridge de Docker
+(`172.20.0.0/16`). El contenedor `getbela-backend` está en `172.20.0.4` y lo
+alcanza por esa IP.
 
-Agrega estas variables al archivo `.env` de Laravel (`backend/.env`):
+**No queda expuesta a internet**: `ufw` tiene `deny (incoming)` por defecto y
+sólo se agregó esta regla:
+
+```bash
+ufw allow from 172.20.0.0/16 to 172.20.0.1 port 8790 proto tcp
+```
+
+La regla está acotada a la red del bridge, no a `Anywhere`, así que la IP
+pública del VPS no puede llegar al puerto 8790.
+
+### Operar el daemon
+
+```bash
+systemctl status getbela-wa.service
+systemctl restart getbela-wa.service
+tail -f /opt/wa/logs/daemon.log
+```
+
+Si algún día hay que volver a vincular el número, se reinicia el servicio y se
+escanea el QR que deja en `/opt/wa/shots/getbela-qr.png`.
+
+## Configuración
+
+En el `.env` del grupo (`/opt/getbela/.env`), que el compose le pasa al
+contenedor del backend:
 
 ```env
-WHATSAPP_TOKEN=TU_TOKEN_DE_META
-WHATSAPP_PHONE_NUMBER_ID=TU_PHONE_NUMBER_ID
-WHATSAPP_API_VERSION=v22.0
-WHATSAPP_TEMPLATE_NAME=appointment_confirmed
+WHATSAPP_GATEWAY_URL=http://172.20.0.1:8790
+WHATSAPP_TIMEOUT=15
+WHATSAPP_NOTIFY_CONFIRMED=true
+WHATSAPP_NOTIFY_CANCELLED=true
 ```
 
-Si el proyecto usa diferentes entornos, puedes repetirlas en `.env.local`, `.env.testing`, etc.
+Los valores por defecto viven en `config/whatsapp.php`.
 
----
+| Variable | Default | Para qué |
+|---|---|---|
+| `WHATSAPP_GATEWAY_URL` | `http://172.20.0.1:8790` | Dirección del daemon |
+| `WHATSAPP_TIMEOUT` | `15` | Segundos de espera máxima del envío |
+| `WHATSAPP_NOTIFY_CONFIRMED` | `true` | Avisar cuando se confirma la cita |
+| `WHATSAPP_NOTIFY_CANCELLED` | `true` | Avisar cuando se cancela la cita |
 
-## 4) Lógica en Laravel
+## El gateway
 
-La reserva se procesa en `AppointmentController::store()`. Después de crear la cita, debes llamar a una función que envíe el mensaje por WhatsApp.
-
-### Código base a agregar
-
-En `backend/app/Http/Controllers/AppointmentController.php`:
+`app/Services/WhatsAppGateway.php`:
 
 ```php
-use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Log;
+$gateway = app(App\Services\WhatsAppGateway::class);
+
+$resultado = $gateway->send('584248144472', 'Hola');
+// ['ok' => true, 'id' => 'true_...@lid_...', 'error' => null]
+
+$gateway->status();
+// ['status' => 'ready', 'error' => null]
 ```
 
-Luego, dentro del método `store()`, justo después de crear la cita:
+Los teléfonos se normalizan con `App\Support\Phone::normalize()`, que ya
+existía en el proyecto y produce el formato venezolano `+58XXXXXXXXXX`. El
+gateway lo convierte a los dígitos que espera el daemon:
+
+| Entrada | Al gateway |
+|---|---|
+| `+584123334567` | `584123334567` |
+| `584123334567` | `584123334567` |
+| `4123334567` | `584123334567` |
+| `04123334567` | `584123334567` |
+
+## Los mensajes
+
+Hoy se envían en dos cambios de estado de `AppointmentObserver`:
+
+| Estado | Mensaje |
+|---|---|
+| `confirmed` | "¡Hola! Tu cita para el día {fecha} ha sido confirmada con éxito. ¡Te esperamos!" |
+| `cancelled` | "Hola. Tu cita programada para el día {fecha} ha sido cancelada." |
+
+El resto de los estados (`completed`, `no_show`) sólo escriben en el log
+histórico, como antes.
+
+## Agregar un aviso nuevo
+
+En `AppointmentObserver::updated()`, dentro del `switch` del estado:
 
 ```php
-$appointment = Appointment::create([
-    'business_id' => $businessId,
-    'service_id' => $request->service_id,
-    'client_id' => $client->id,
-    'date' => $request->date,
-    'start_time' => $requestedStartTime,
-    'end_time' => $calculatedEndTime,
-    'status' => 'pending',
-    'total_price' => $service->price,
-]);
-
-$this->sendWhatsAppConfirmation($appointment, $client, $service);
-```
-
-Y agregas el método dentro de la clase:
-
-```php
-private function sendWhatsAppConfirmation($appointment, $client, $service)
-{
-    $phone = preg_replace('/[^0-9]/', '', $client->phone);
-
-    // Ajusta según tu país
-    if (!str_starts_with($phone, '52') && !str_starts_with($phone, '57')) {
-        $phone = '52' . $phone;
+case 'completed':
+    if (config('whatsapp.notify_on_completed')) {
+        $this->enviarNotificacionWhatsApp(
+            $appointment,
+            "¡Gracias por tu visita! Tu cita del día {$appointment->date} quedó completada."
+        );
     }
-
-    $token = env('WHATSAPP_TOKEN');
-    $phoneNumberId = env('WHATSAPP_PHONE_NUMBER_ID');
-    $apiVersion = env('WHATSAPP_API_VERSION', 'v22.0');
-
-    $payload = [
-        'messaging_product' => 'whatsapp',
-        'to' => $phone,
-        'type' => 'template',
-        'template' => [
-            'name' => env('WHATSAPP_TEMPLATE_NAME', 'appointment_confirmed'),
-            'language' => [
-                'code' => 'es_ES'
-            ],
-            'components' => [
-                [
-                    'type' => 'body',
-                    'parameters' => [
-                        ['type' => 'text', 'text' => $client->name],
-                        ['type' => 'text', 'text' => $service->name],
-                        ['type' => 'text', 'text' => $appointment->date],
-                        ['type' => 'text', 'text' => $appointment->start_time],
-                    ],
-                ]
-            ]
-        ]
-    ];
-
-    $response = Http::withHeaders([
-        'Authorization' => 'Bearer ' . $token,
-        'Content-Type' => 'application/json',
-    ])->post("https://graph.facebook.com/{$apiVersion}/{$phoneNumberId}/messages", $payload);
-
-    if (! $response->successful()) {
-        Log::error('WhatsApp no enviado', [
-            'status' => $response->status(),
-            'body' => $response->body(),
-            'appointment_id' => $appointment->id,
-        ]);
-    }
-}
+    break;
 ```
 
----
+Y agregá el flag en `config/whatsapp.php` y en el `.env` del grupo.
 
-## 5) Consideraciones importantes
+## Verificar que está funcionando
 
-### Formato del teléfono
+Desde el contenedor del backend:
 
-Tu cliente se guarda en `client_phone`, por ejemplo:
+```bash
+# el daemon responde
+curl -s http://172.20.0.1:8790/state
 
-- `+52 555 123 4567`
-- `5551234567`
-- `521234567890`
+# el gateway ve el daemon
+php artisan tinker --execute="echo json_encode(app(App\Services\WhatsAppGateway::class)->status());"
 
-Antes de enviarlo a Meta, conviene dejarlo solo con números y con código de país.
-
-### Validación de la cita
-
-La reserva ya se valida en:
-
-- `business_id`
-- `service_id`
-- `client_name`
-- `client_phone`
-- `date`
-- `start_time`
-
-Si eso pasa, entonces se crea la cita y se dispara el mensaje de WhatsApp.
-
-### Manejo de errores
-
-Si Meta responde con error, no debe romper la reserva. El sistema debe:
-
-- guardar la cita igual
-- dejar log del error
-- mostrar un mensaje de éxito o de aviso dependiente de tu UX
-
----
-
-## 6) Flujo real del sistema
-
-La secuencia correcta es:
-
-1. El cliente llena el formulario en `AppointmentForm`
-2. El frontend hace `POST /api/appointments`
-3. Laravel valida la información
-4. Laravel crea la cita en la base de datos
-5. Laravel dispara el mensaje de WhatsApp
-6. Laravel responde con éxito al frontend
-
----
-
-## 7) Recomendación para producción
-
-Si quieres evitar depender de la API web cada vez, puedes hacer lo siguiente:
-
-- usar un job de Laravel
-- poner el envío de WhatsApp en una cola (`queue`)
-- ofrecer un reintento si falla
-
-Ejemplo:
-
-```php
-// En el futuro
-SendAppointmentWhatsAppJob::dispatch($appointment->id);
+# el log de Laravel registra cada envío
+grep WHATSAPP /var/www/html/storage/logs/laravel.log
 ```
 
-Esto hace que la reserva no se demore si la API de Meta está lenta.
+## Notas de operación
 
----
-
-## 8) Alternativa rápida para pruebas
-
-Si solo quieres probar antes de usar Meta Business API, puedes usar:
-
-- un número de prueba
-- una plantilla aprobada
-- una cuenta validada por Meta
-
-No se recomienda enviar mensajes reales desde un entorno local sin aprobar la plantilla.
-
----
-
-## 9) Resumen
-
-La integración recomendada para este proyecto es:
-
-- mantener la reserva actual
-- crear la cita en Laravel
-- enviar WhatsApp desde `AppointmentController`
-- usar Meta WhatsApp Business API
-- aprobar una plantilla en Meta antes de producción
-
----
-
-## 10) Siguiente paso
-
-Si quieres, el siguiente paso es que te preparemos exactamente:
-
-- el código listo para pegar en `AppointmentController.php`
-- el `.env` final
-- la plantilla en español lista para Meta
-- y la prueba de envío en Laravel para verificarlo localmente.
+- **El número es personal.** Los clientes van a ver el número del celular de
+  quien.linked. Cuando el negocio tenga su propio número, hay que revincular
+  el daemon con ese número (reiniciar el servicio y escanear el QR nuevo).
+- **El mensaje no sale desde el navegador**, así que no depende de que alguien
+  tenga abierta la web de WhatsApp.
+- **La sesión persiste** en disco. Un reinicio del VPS no obliga a volver a
+  escanear el QR.
+- **Si WhatsApp cierra la sesión**, el daemon reconecta solo a los 5 segundos.
+  Si la sesión fue invalidada desde el teléfono, hay que escanear de nuevo.
+- **Sin plantillas aprobadas.** Los mensajes libres se pueden enviar, pero
+  WhatsApp puede limiter un número que manda mucho texto libre. Para
+  campañas masivas conviene la API oficial de Meta.

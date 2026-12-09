@@ -3,10 +3,16 @@
 namespace App\Observers;
 
 use App\Models\Appointment;
+use App\Services\WhatsAppGateway;
 use Illuminate\Support\Facades\Log;
 
 class AppointmentObserver
 {
+    public function __construct(
+        protected WhatsAppGateway $gateway
+    ) {
+    }
+
     /**
      * Se dispara cuando una cita entra al sistema por primera vez.
      */
@@ -29,11 +35,15 @@ class AppointmentObserver
 
             switch ($nuevoEstado) {
                 case 'confirmed':
-                    $this->enviarNotificacionWhatsApp($appointment, "¡Hola! Tu cita para el día {$appointment->date} ha sido confirmada con éxito. ¡Te esperamos!");
+                    if (config('whatsapp.notify_on_confirmed')) {
+                        $this->enviarNotificacionWhatsApp($appointment, "¡Hola! Tu cita para el día {$appointment->date} ha sido confirmada con éxito. ¡Te esperamos!");
+                    }
                     break;
 
                 case 'cancelled':
-                    $this->enviarNotificacionWhatsApp($appointment, "Hola. Tu cita programada para el día {$appointment->date} ha sido cancelada.");
+                    if (config('whatsapp.notify_on_cancelled')) {
+                        $this->enviarNotificacionWhatsApp($appointment, "Hola. Tu cita programada para el día {$appointment->date} ha sido cancelada.");
+                    }
                     break;
 
                 case 'completed':
@@ -48,24 +58,33 @@ class AppointmentObserver
     }
 
     /**
-     * Abstracción del envío a la API externa de mensajería (Simulador)
+     * Envía la notificación al cliente a través del gateway de WhatsApp.
+     *
+     * Un fallo aquí NUNCA debe romper el cambio de estado de la cita: se
+     * registra en el log y la agenda sigue su curso normal.
      */
     protected function enviarNotificacionWhatsApp(Appointment $appointment, string $mensaje)
     {
         // Cargamos la relación del cliente de forma segura si no está en la memoria caché de Eloquent
         $appointment->loadMissing('client');
 
-        if ($appointment->client && $appointment->client->phone) {
-            $telefono = $appointment->client->phone;
-            $nombreCliente = $appointment->client->name;
-
-            Log::info("=====================================================================");
-            Log::info(" WHATSAPP OUTBOUND GATEWAY SIMULATOR");
-            Log::info("Destinatario: {$nombreCliente} ({$telefono})");
-            Log::info("Contenido: {$mensaje}");
-            Log::info("=====================================================================");
-        } else {
+        if (! $appointment->client || ! $appointment->client->phone) {
             Log::warning("ADVERTENCIA: La cita #{$appointment->id} cambió de estado pero el cliente no posee un número telefónico asignado.");
+
+            return;
         }
+
+        $telefono = WhatsAppGateway::toGatewayNumber($appointment->client->phone);
+        $nombreCliente = $appointment->client->name;
+
+        $resultado = $this->gateway->send($telefono, $mensaje);
+
+        if ($resultado['ok']) {
+            Log::info("WHATSAPP ENVIADO: {$nombreCliente} ({$telefono}) · Cita #{$appointment->id} · id={$resultado['id']}");
+
+            return;
+        }
+
+        Log::error("WHATSAPP NO ENVIADO: {$nombreCliente} ({$telefono}) · Cita #{$appointment->id} · {$resultado['error']}");
     }
 }
