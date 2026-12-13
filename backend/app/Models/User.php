@@ -3,6 +3,7 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Notifications\ResetPasswordNotification;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -11,7 +12,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
 
-#[Fillable(['name', 'email', 'password', 'business_id', 'role',])]
+#[Fillable(['name', 'email', 'password', 'business_id', 'role'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -32,6 +33,14 @@ class User extends Authenticatable
     }
 
     /**
+     * Envía la notificación de recuperación con el enlace al frontend.
+     */
+    public function sendPasswordResetNotification($token): void
+    {
+        $this->notify(new ResetPasswordNotification($token));
+    }
+
+    /**
      * El negocio al que pertenece el usuario (si es dueño o empleado).
      * Retorna null si el usuario es un cliente o el super_admin.
      */
@@ -42,7 +51,6 @@ class User extends Authenticatable
 
     /**
      * Un empleado puede ser un usuario.
-     * 
      */
     public function employee()
     {

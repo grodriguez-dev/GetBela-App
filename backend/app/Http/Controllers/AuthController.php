@@ -2,13 +2,15 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\User;
 use App\Models\Business;
 use App\Models\Employee;
+use App\Models\User;
+use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 
 class AuthController extends Controller
@@ -19,7 +21,7 @@ class AuthController extends Controller
             'name' => 'required|string|max:255',
             'email' => 'required|string|email|max:255|unique:users',
             'password' => 'required|string|min:8|confirmed',
-            
+
             // Campos requeridos SOLO si se registra como dueño de negocio
             'business_name' => 'required|string|max:255',
             'business_type' => 'required|in:salon,independent',
@@ -63,9 +65,9 @@ class AuthController extends Controller
         return response()->json([
             'message' => 'Registro completado con éxito en GetBela',
             'data' => [
-                'user'     => $user,
-                'business' => $business
-            ]
+                'user' => $user,
+                'business' => $business,
+            ],
         ], 201);
     }
 
@@ -81,9 +83,9 @@ class AuthController extends Controller
 
         $user = User::whereRaw('LOWER(email) = ?', [$email])->first();
 
-        if (!$user || !Auth::guard('web')->attempt(['email' => $email, 'password' => $password])) {
+        if (! $user || ! Auth::guard('web')->attempt(['email' => $email, 'password' => $password])) {
             return response()->json([
-                'message' => 'Credenciales incorrectas'
+                'message' => 'Credenciales incorrectas',
             ], 401);
         }
 
@@ -95,7 +97,7 @@ class AuthController extends Controller
         if (
             in_array($user->role, ['owner', 'employee'], true)
             && $user->business
-            && !$user->business->is_active
+            && ! $user->business->is_active
         ) {
             return response()->json([
                 'message' => 'El acceso de este negocio está suspendido. Contacta al administrador de GetBela.',
@@ -121,6 +123,83 @@ class AuthController extends Controller
         ]);
     }
 
+    public function forgotPassword(Request $request)
+    {
+        $request->validate(
+            ['email' => 'required|string|email|max:255'],
+            [
+                'email.required' => 'Ingresa tu correo electrónico.',
+                'email.email' => 'Ingresa un correo electrónico válido.',
+            ]
+        );
+
+        $email = strtolower(trim((string) $request->input('email')));
+
+        $status = Password::sendResetLink(['email' => $email]);
+
+        if ($status === Password::RESET_THROTTLED) {
+            return response()->json([
+                'message' => 'Espera un minuto antes de solicitar otro enlace.',
+            ], 429);
+        }
+
+        // Respuesta siempre genérica para no revelar qué correos están registrados.
+        return response()->json([
+            'message' => 'Si el correo está registrado, te enviamos un enlace para restablecer tu contraseña.',
+        ]);
+    }
+
+    public function resetPassword(Request $request)
+    {
+        $data = $request->validate(
+            [
+                'token' => 'required|string',
+                'email' => 'required|string|email|max:255',
+                'password' => 'required|string|min:8|confirmed',
+            ],
+            [
+                'token.required' => 'El enlace de recuperación no es válido.',
+                'email.required' => 'Ingresa tu correo electrónico.',
+                'email.email' => 'Ingresa un correo electrónico válido.',
+                'password.required' => 'Ingresa tu nueva contraseña.',
+                'password.min' => 'La contraseña debe tener al menos 8 caracteres.',
+                'password.confirmed' => 'Las contraseñas no coinciden.',
+            ]
+        );
+
+        $status = Password::reset(
+            [
+                'token' => $data['token'],
+                'email' => strtolower(trim((string) $data['email'])),
+                'password' => $data['password'],
+            ],
+            function (User $user, string $password) {
+                $user->forceFill([
+                    'password' => Hash::make($password),
+                    'remember_token' => Str::random(60),
+                ])->save();
+
+                // Cerramos las sesiones/tokens abiertos en otros dispositivos.
+                $user->tokens()->delete();
+
+                event(new PasswordReset($user));
+            }
+        );
+
+        if ($status !== Password::PASSWORD_RESET) {
+            return response()->json([
+                'message' => 'El enlace para restablecer la contraseña no es válido o ya venció.',
+                'errors' => [
+                    'email' => ['El enlace para restablecer la contraseña no es válido o ya venció.'],
+                ],
+            ], 422);
+        }
+
+        return response()->json([
+            'message' => 'Contraseña actualizada. Ya puedes iniciar sesión.',
+        ]);
+    }
+
     public function logout(Request $request)
     {
         auth()->guard('web')->logout();
@@ -128,7 +207,7 @@ class AuthController extends Controller
         $request->session()->regenerateToken();
 
         return response()->json([
-            'message' => 'Sesión cerrada correctamente en GetBela. Token destruido.'
+            'message' => 'Sesión cerrada correctamente en GetBela. Token destruido.',
         ], 200);
     }
 }

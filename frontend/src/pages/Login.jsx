@@ -75,6 +75,14 @@ const Login = () => {
               {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
             </button>
             {errors.password && <span className="error-message">{errors.password[0]}</span>}
+            <div className="mt-2 flex justify-end">
+              <Link
+                to="/forgot-password"
+                className="text-sm font-semibold text-purple-900 hover:underline"
+              >
+                ¿Olvidaste tu contraseña?
+              </Link>
+            </div>
           </div>
 
           <button type="submit" className="w-full bg-purple-950 text-white font-bold py-3 rounded-xl hover:bg-purple-900 transition">
