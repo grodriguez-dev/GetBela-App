@@ -641,7 +641,13 @@ class AppointmentController extends Controller
      */
     public function updateStatus(Request $request, $id)
     {
-        $request->validate(['status' => 'required|in:pending,confirmed,cancelled,completed,in_progress,no_show']);
+        $request->validate([
+            'status' => 'required|in:pending,confirmed,cancelled,completed,in_progress,no_show',
+            'cancellation_reason' => 'nullable|string|max:500|required_if:status,cancelled',
+        ], [
+            'cancellation_reason.required_if' => 'Debes indicar el motivo de la cancelación.',
+            'cancellation_reason.max' => 'El motivo no puede superar los 500 caracteres.',
+        ]);
 
         $user = Auth::user();
 
@@ -670,6 +676,10 @@ class AppointmentController extends Controller
 
         $newStatus = $request->status;
         $attributes = ['status' => $newStatus];
+
+        if ($newStatus === 'cancelled') {
+            $attributes['cancellation_reason'] = trim((string) $request->input('cancellation_reason'));
+        }
 
         // No se puede confirmar ni iniciar una cita que ya llegó a su hora de
         // finalización aproximada (estrictamente a esa hora).

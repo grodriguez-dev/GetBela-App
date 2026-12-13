@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import api from "../../api/axios";
 import CountdownTimer from "./CountdownTimer";
+import Modal from "../Modal";
 import { Calendar, Clock, User, Phone, FileText, Play, CheckCircle, XCircle, Sparkles } from "lucide-react";
 
 const STATUS_LABELS = {
@@ -21,6 +22,10 @@ const STATUS_STYLES = {
 
 const AppointmentCard = ({ appointment, refreshList }) => {
   const [nowTick, setNowTick] = useState(() => Date.now());
+  const [cancelModalOpen, setCancelModalOpen] = useState(false);
+  const [cancelReason, setCancelReason] = useState("");
+  const [cancelSubmitting, setCancelSubmitting] = useState(false);
+  const [cancelError, setCancelError] = useState("");
 
   // Re-evaluamos el tiempo cada segundo en citas aún accionables para saber
   // cuándo se alcanza la hora de finalización y bloquear Confirmar/Empezar.
@@ -38,6 +43,47 @@ const AppointmentCard = ({ appointment, refreshList }) => {
       refreshList();
     } catch (error) {
       alert(error.response?.data?.message || "Error al actualizar la cita");
+    }
+  };
+
+  const openCancelModal = () => {
+    setCancelReason("");
+    setCancelError("");
+    setCancelModalOpen(true);
+  };
+
+  const closeCancelModal = () => {
+    if (cancelSubmitting) return;
+    setCancelModalOpen(false);
+    setCancelError("");
+  };
+
+  const handleCancelSubmit = async (event) => {
+    event.preventDefault();
+
+    const reason = cancelReason.trim();
+
+    if (!reason) {
+      setCancelError("Escribe el motivo de la cancelación.");
+      return;
+    }
+
+    setCancelSubmitting(true);
+    setCancelError("");
+
+    try {
+      await api.patch(`/api/appointments/${appointment.id}/status`, {
+        status: "cancelled",
+        cancellation_reason: reason,
+      });
+      setCancelModalOpen(false);
+      refreshList();
+    } catch (error) {
+      setCancelError(
+        error.response?.data?.message || "No se pudo cancelar la cita. Intenta de nuevo.",
+      );
+    } finally {
+      setCancelSubmitting(false);
     }
   };
 
@@ -125,6 +171,15 @@ const AppointmentCard = ({ appointment, refreshList }) => {
           <div className="bg-gray-50 border border-gray-100 p-2.5 rounded-xl text-xs text-gray-600 flex items-start gap-2 mt-2">
             <FileText className="w-4 h-4 text-purple-700 shrink-0 mt-0.5" />
             <span><strong>Nota:</strong> {appointment.notes}</span>
+          </div>
+        )}
+
+        {appointment.status === "cancelled" && appointment.cancellation_reason && (
+          <div className="bg-red-50 border border-red-100 p-2.5 rounded-xl text-xs text-red-700 flex items-start gap-2 mt-2">
+            <FileText className="w-4 h-4 text-red-500 shrink-0 mt-0.5" />
+            <span>
+              <strong>Motivo de cancelación:</strong> {appointment.cancellation_reason}
+            </span>
           </div>
         )}
 
@@ -217,7 +272,7 @@ const AppointmentCard = ({ appointment, refreshList }) => {
                 </span>
               )}
               <button 
-                onClick={() => handleAction('cancelled')}
+                onClick={openCancelModal}
                 className="bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 font-bold text-xs px-4 py-2.5 rounded-xl transition-all flex items-center justify-center gap-1.5"
               >
                 <XCircle className="w-3.5 h-3.5" /> Rechazar
@@ -254,7 +309,7 @@ const AppointmentCard = ({ appointment, refreshList }) => {
                 </>
               )}
               <button 
-                onClick={() => handleAction('cancelled')}
+                onClick={openCancelModal}
                 className="bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 font-bold text-xs px-4 py-2.5 rounded-xl transition-all flex items-center justify-center gap-1.5"
               >
                 <XCircle className="w-3.5 h-3.5" /> Cancelar
@@ -272,7 +327,7 @@ const AppointmentCard = ({ appointment, refreshList }) => {
                 <CheckCircle className="w-3.5 h-3.5" /> Completar
               </button>
               <button 
-                onClick={() => handleAction('cancelled')}
+                onClick={openCancelModal}
                 className="bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 font-bold text-xs px-4 py-2.5 rounded-xl transition-all flex items-center justify-center gap-1.5"
               >
                 <XCircle className="w-3.5 h-3.5" /> Cancelar
@@ -282,6 +337,55 @@ const AppointmentCard = ({ appointment, refreshList }) => {
 
         </div>
       </div>
+
+      <Modal
+        isOpen={cancelModalOpen}
+        onClose={closeCancelModal}
+        title="Motivo de cancelación"
+        eyebrow="Cancelar cita"
+        formId={`cancel-form-${appointment.id}`}
+        submitLabel={cancelSubmitting ? "Cancelando..." : "Cancelar cita"}
+        submitDisabled={cancelSubmitting || cancelReason.trim().length === 0}
+        cancelLabel="Volver"
+        cancelDisabled={cancelSubmitting}
+        maxWidth="max-w-md"
+      >
+        <form
+          id={`cancel-form-${appointment.id}`}
+          onSubmit={handleCancelSubmit}
+          className="space-y-4"
+        >
+          <p className="text-sm text-gray-600">
+            Escribe el motivo de la cancelación. Se enviará al cliente por WhatsApp
+            y quedará registrado en la cita.
+          </p>
+
+          <textarea
+            value={cancelReason}
+            onChange={(event) => {
+              setCancelReason(event.target.value);
+              if (cancelError) setCancelError("");
+            }}
+            rows={4}
+            maxLength={500}
+            required
+            autoFocus
+            placeholder="Ej: El profesional tuvo una emergencia."
+            className="w-full rounded-xl border border-gray-300 p-3 text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-purple-900"
+          />
+
+          <div className="flex items-center justify-between text-xs text-gray-400">
+            <span>Obligatorio</span>
+            <span>{cancelReason.length}/500</span>
+          </div>
+
+          {cancelError && (
+            <p className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+              {cancelError}
+            </p>
+          )}
+        </form>
+      </Modal>
 
     </div>
   );

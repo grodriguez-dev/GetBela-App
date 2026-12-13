@@ -129,12 +129,43 @@ gateway lo convierte a los dígitos que espera el daemon:
 
 ## Los mensajes
 
-Hoy se envían en dos cambios de estado de `AppointmentObserver`:
+Hoy se envían en dos cambios de estado de `AppointmentObserver`. El texto se
+construye en `App\Services\AppointmentWhatsAppMessage` con la fecha y hora
+formateadas para el cliente.
 
-| Estado | Mensaje |
-|---|---|
-| `confirmed` | "¡Hola! Tu cita para el día {fecha} ha sido confirmada con éxito. ¡Te esperamos!" |
-| `cancelled` | "Hola. Tu cita programada para el día {fecha} ha sido cancelada." |
+### Cita confirmada
+
+```text
+¡Hola, {nombre_cliente}! 👋
+
+Tu cita de {servicio} con {empleado} en {negocio} está confirmada.
+
+📅 {fecha}
+🕐 {hora}
+📍 {dirección}
+
+¡Te esperamos!
+```
+
+La línea de la dirección se omite si el negocio no tiene dirección registrada.
+
+### Cita cancelada
+
+```text
+Hola, {nombre_cliente}.
+
+Tu cita de {servicio} con {empleado} para el {fecha} a las {hora} fue cancelada.
+
+Motivo: {motivo}
+```
+
+El motivo se guarda en `appointments.cancellation_reason`. Cuando la cancelación
+es manual, el frontend lo exige en el modal de cancelación. Cuando la cancela
+automáticamente el sistema por vencimiento, se guarda este motivo:
+
+```text
+La cita no fue confirmada antes de su hora de finalización.
+```
 
 El resto de los estados (`completed`, `no_show`) sólo escriben en el log
 histórico, como antes.

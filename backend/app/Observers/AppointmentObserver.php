@@ -3,13 +3,15 @@
 namespace App\Observers;
 
 use App\Models\Appointment;
+use App\Services\AppointmentWhatsAppMessage;
 use App\Services\WhatsAppGateway;
 use Illuminate\Support\Facades\Log;
 
 class AppointmentObserver
 {
     public function __construct(
-        protected WhatsAppGateway $gateway
+        protected WhatsAppGateway $gateway,
+        protected AppointmentWhatsAppMessage $messages
     ) {
     }
 
@@ -36,13 +38,13 @@ class AppointmentObserver
             switch ($nuevoEstado) {
                 case 'confirmed':
                     if (config('whatsapp.notify_on_confirmed')) {
-                        $this->enviarNotificacionWhatsApp($appointment, "¡Hola! Tu cita para el día {$appointment->date} ha sido confirmada con éxito. ¡Te esperamos!");
+                        $this->enviarNotificacionWhatsApp($appointment, $this->messages->confirmed($appointment));
                     }
                     break;
 
                 case 'cancelled':
                     if (config('whatsapp.notify_on_cancelled')) {
-                        $this->enviarNotificacionWhatsApp($appointment, "Hola. Tu cita programada para el día {$appointment->date} ha sido cancelada.");
+                        $this->enviarNotificacionWhatsApp($appointment, $this->messages->cancelled($appointment));
                     }
                     break;
 

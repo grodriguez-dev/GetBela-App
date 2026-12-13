@@ -22,6 +22,7 @@ class Appointment extends Model
         'end_time',
         'status',
         'notes',
+        'cancellation_reason',
         'total_price',
         'overtime_seconds',
         'settlement_id',
@@ -202,12 +203,20 @@ class Appointment extends Model
                     $cancelled++;
                 }
 
-                $appointment->update([
+                $attributes = [
                     'status' => $newStatus,
                     'notes' => trim(
                         ($appointment->notes ? $appointment->notes . "\n" : '') . $note
                     ),
-                ]);
+                ];
+
+                // El mensaje de WhatsApp de cancelación siempre debe tener un
+                // motivo, incluso cuando la cancelación la hace el sistema.
+                if ($newStatus === 'cancelled') {
+                    $attributes['cancellation_reason'] = 'La cita no fue confirmada antes de su hora de finalización.';
+                }
+
+                $appointment->update($attributes);
             }
         });
 

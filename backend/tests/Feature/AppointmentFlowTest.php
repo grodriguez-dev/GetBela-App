@@ -587,7 +587,8 @@ class AppointmentFlowTest extends TestCase
 
         // 2. Le pegamos a tu ruta real enviando status => 'cancelled'
         $response = $this->patchJson("/api/appointments/{$appointment->id}/status", [
-            'status' => 'cancelled'
+            'status' => 'cancelled',
+            'cancellation_reason' => 'La clienta pidió cancelar la cita.'
         ]);
 
         // --- ASERCIONES ---
@@ -621,7 +622,8 @@ class AppointmentFlowTest extends TestCase
 
         // 2. Intentamos cambiar su estado a cancelado
         $response = $this->patchJson("/api/appointments/{$appointmentPasada->id}/status", [
-            'status' => 'cancelled'
+            'status' => 'cancelled',
+            'cancellation_reason' => 'La clienta pidió cancelar la cita.'
         ]);
 
         // --- ASERCIONES ---
