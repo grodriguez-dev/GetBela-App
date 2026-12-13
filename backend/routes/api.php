@@ -1,5 +1,9 @@
 <?php
 
+use App\Http\Controllers\admin\AdminDashboardController;
+use App\Http\Controllers\admin\BannerController;
+use App\Http\Controllers\admin\CategoryController;
+use App\Http\Controllers\admin\ContactController;
 use App\Http\Controllers\AppointmentController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BlockTimeController;
@@ -15,8 +19,6 @@ use App\Http\Controllers\SaleController;
 use App\Http\Controllers\ServiceController;
 use App\Http\Controllers\SettlementController;
 use App\Http\Controllers\StylistController;
-use App\Http\Controllers\admin\AdminDashboardController;
-use App\Http\Controllers\admin\CategoryController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -32,6 +34,11 @@ Route::patch('/notifications/{id}/read', [NotificationController::class, 'markAs
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']);
 Route::post('/logout', [AuthController::class, 'logout']);
+
+Route::post('/forgot-password', [AuthController::class, 'forgotPassword'])
+    ->middleware('throttle:6,1');
+Route::post('/reset-password', [AuthController::class, 'resetPassword'])
+    ->middleware('throttle:6,1');
 
 Route::apiResource('categories', CategoryController::class);
 
@@ -49,9 +56,9 @@ Route::middleware(['auth:sanctum', 'business.active'])->group(function () {
     Route::middleware('role:admin')->prefix('admin')->group(function () {
         Route::get('/dashboard', [AdminDashboardController::class, 'index']);
         Route::patch('/businesses/{business}/access', [AdminDashboardController::class, 'updateAccess']);
-        Route::apiResource('categories', \App\Http\Controllers\admin\CategoryController::class);
-        Route::apiResource('banners', \App\Http\Controllers\admin\BannerController::class);
-        Route::apiResource('contacts', \App\Http\Controllers\admin\ContactController::class);
+        Route::apiResource('categories', CategoryController::class);
+        Route::apiResource('banners', BannerController::class);
+        Route::apiResource('contacts', ContactController::class);
     });
 
     Route::middleware('role:owner')->group(function () {
@@ -89,6 +96,6 @@ Route::middleware(['auth:sanctum', 'business.active'])->group(function () {
         Route::get('/services', [ServiceController::class, 'index']);
         Route::get('/services/{id}', [ServiceController::class, 'show']);
         Route::get('/employees', [EmployeeController::class, 'index']);
-        Route::get('/categories', [\App\Http\Controllers\admin\CategoryController::class, 'index']);
+        Route::get('/categories', [CategoryController::class, 'index']);
     });
 });
