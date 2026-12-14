@@ -94,14 +94,14 @@ const CategoriesList = () => {
   };
 
   return (
-    <div className="max-w-5xl w-full">
-      <div className="flex justify-between items-center mb-6">
+    <div className="w-full max-w-5xl">
+      <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <h1 className="text-2xl font-extrabold text-purple-950">
           Gestión de Categorías
         </h1>
         <button
           onClick={() => handleOpenModal()}
-          className="flex items-center gap-2 bg-purple-950 text-white px-4 py-2 rounded-lg hover:bg-purple-800 transition shadow-sm"
+          className="flex items-center gap-2 whitespace-nowrap rounded-lg bg-purple-950 px-4 py-2 text-white shadow-sm transition hover:bg-purple-800"
         >
           <Plus size={18} /> Nueva Categoría
         </button>
@@ -118,8 +118,9 @@ const CategoriesList = () => {
         </div>
       )}
 
-      <div className="bg-white rounded-lg shadow overflow-hidden border border-gray-100">
-        <table className="w-full text-left">
+      <div className="overflow-hidden rounded-lg border border-gray-100 bg-white shadow">
+        <div className="overflow-x-auto">
+        <table className="w-full min-w-[600px] text-left">
           <thead className="bg-purple-800 text-white">
             <tr>
               <th className="p-4">Nombre</th>
@@ -168,6 +169,7 @@ const CategoriesList = () => {
             )}
           </tbody>
         </table>
+        </div>
       </div>
 
       <CategoriesForm

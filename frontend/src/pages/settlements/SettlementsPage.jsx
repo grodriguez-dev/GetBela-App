@@ -430,7 +430,7 @@ const SettlementsPage = () => {
             </div>
           </div>
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
+            <table className="w-full min-w-[520px] text-left text-sm">
               <thead className="bg-purple-50 text-purple-950">
                 <tr>
                   <th className="p-3">Día</th>
@@ -514,7 +514,7 @@ const SettlementsPage = () => {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
+            <table className="w-full min-w-[720px] text-left text-sm">
               <thead className="bg-purple-900 text-white">
                 <tr>
                   <th className="p-4">Trabajador</th>
@@ -658,7 +658,7 @@ const SettlementsPage = () => {
                   {expanded && (
                     <div className="px-4 pb-4">
                       <div className="overflow-x-auto rounded-xl border border-purple-100">
-                        <table className="w-full text-left text-sm">
+                        <table className="w-full min-w-[640px] text-left text-sm">
                           <thead className="bg-purple-50 text-purple-950">
                             <tr>
                               <th className="p-3">Trabajador</th>

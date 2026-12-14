@@ -256,7 +256,7 @@ const AdminDashboard = () => {
           </div>
         ) : data?.businesses?.length ? (
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="w-full min-w-[800px] text-sm">
               <thead className="bg-gray-50 text-gray-500 uppercase text-xs tracking-wide">
                 <tr>
                   <th className="text-left font-semibold px-4 py-3">Negocio</th>

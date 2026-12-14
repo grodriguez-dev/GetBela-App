@@ -15,11 +15,11 @@ const BusinessSettings = () => {
 
   // Si por alguna razón el usuario aún no tiene negocio (o está cargando), manejamos el estado
   if (!businessData) {
-    return <div className="p-8">Cargando datos del negocio...</div>;
+    return <div className="p-4 sm:p-8">Cargando datos del negocio...</div>;
   }
 
   return (
-    <div className="p-8">
+    <div className="w-full p-4 sm:p-8">
       <BusinessForm
         initialData={businessData}
         isEditable={true}

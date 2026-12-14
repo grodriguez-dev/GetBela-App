@@ -9,4 +9,27 @@ export default defineConfig({
       plugins: [tailwindcss()],
     },
   },
+  server: {
+    // Permite abrir el frontend desde el telefono en la misma red local.
+    host: "0.0.0.0",
+    port: 5173,
+    strictPort: true,
+    // El telefono entra por http://IP_DE_LA_PC:5173 y Vite reenvia la API
+    // al backend local. Asi no hay que exponer el puerto 8000 ni configurar
+    // CORS para la IP del telefono.
+    proxy: {
+      "/api": {
+        target: "http://127.0.0.1:8000",
+        changeOrigin: true,
+      },
+      "/sanctum": {
+        target: "http://127.0.0.1:8000",
+        changeOrigin: true,
+      },
+      "/storage": {
+        target: "http://127.0.0.1:8000",
+        changeOrigin: true,
+      },
+    },
+  },
 })

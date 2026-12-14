@@ -60,7 +60,7 @@ const EmployeeForm = ({ isOpen, onClose, initialData, onSubmit, errors = {} }) =
                 e.preventDefault(); // Evita que la página se recargue
                 onSubmit(formData); // Envía los datos a la función del padre
             }}
-          className="grid grid-cols-2 gap-4"
+          className="grid grid-cols-1 gap-4 sm:grid-cols-2"
     >
       <div className="col-span-1">
         <label className="block text-sm font-medium">Nombre</label>
@@ -131,7 +131,7 @@ const EmployeeForm = ({ isOpen, onClose, initialData, onSubmit, errors = {} }) =
         <>
           <div className="col-span-2 bg-gray-50 p-4 rounded border">
             <p className="text-sm text-gray-600 mb-2">Usuario vinculado a: <strong>{formData.name}</strong></p>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
                 <label className="block text-sm">Email</label>
                 <input name="email" type="email" value={formData.email} onChange={handleChange} className="w-full border p-2 rounded" />

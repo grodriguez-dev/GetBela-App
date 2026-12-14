@@ -55,7 +55,7 @@ const BusinessForm = ({
     onSubmit(data);
   };
   return (
-    <div className="w-full max-w-lg bg-white p-8 rounded-3xl shadow-xl mx-auto">
+    <div className="mx-auto w-full max-w-lg rounded-3xl bg-white p-6 shadow-xl sm:p-8">
       <h2 className="text-2xl font-bold text-purple-950 mb-6 text-center">
         {title}
       </h2>

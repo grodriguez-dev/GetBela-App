@@ -109,7 +109,7 @@ const Register = () => {
 
   return (
     <div className="min-h-screen bg-purple-950 flex items-center justify-center p-6">
-      <div className="bg-white p-8 rounded-3xl shadow-2xl w-full max-w-2xl border-t-4 border-purple-950">
+      <div className="w-full max-w-2xl rounded-3xl border-t-4 border-purple-950 bg-white p-6 shadow-2xl sm:p-8">
         {/* Espacio reservado para tu logo */}
         {!showBusinessSetup && (
           <>
@@ -155,7 +155,7 @@ const Register = () => {
           </div>
 
           {/* Correo y Tipo de negocio */}
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="relative">
               <input
                 name="email"
@@ -180,7 +180,7 @@ const Register = () => {
           </div>
 
          {/* Sección de Contraseñas */}
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             
             {/* Campo Contraseña */}
             <div className="relative">

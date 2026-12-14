@@ -119,12 +119,12 @@ const BusinessHours = () => {
   };
 
   if (loading) {
-    return <div className="p-6 text-center text-gray-500">Cargando horarios...</div>;
+    return <div className="p-4 text-center text-gray-500 sm:p-6">Cargando horarios...</div>;
   }
 
   return (
-    <div className="w-full max-w-5xl mx-auto p-6 bg-white shadow rounded-lg mt-6">
-      <div className="flex justify-between items-center mb-6 border-b pb-4">
+    <div className="mx-auto mt-6 w-full max-w-5xl rounded-lg bg-white p-4 shadow sm:p-6">
+      <div className="mb-6 flex flex-col gap-3 border-b pb-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="text-xl font-bold text-gray-800">🕒 Horarios de Atención</h2>
           <p className="text-sm text-gray-500">Configura las horas de apertura y cierre para cada día de la semana.</p>

@@ -61,19 +61,20 @@ const EmployeeList = () => {
   };
 
   return (
-    <div className="max-w-6xl mx-auto p-6">
-      <div className="flex justify-between items-center mb-6">
-        <h1 className="text-2xl font-bold text-blacck">Gestión de Empleados </h1>
+    <div className="mx-auto w-full max-w-6xl p-4 sm:p-6">
+      <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <h1 className="text-2xl font-bold text-black">Gestión de Empleados </h1>
         <button 
           onClick={() => handleOpenModal()}
-          className="bg-purple-600 hover:bg-purple-500 text-white px-4 py-2 rounded-lg"
+          className="whitespace-nowrap rounded-lg bg-purple-600 px-4 py-2 text-white hover:bg-purple-500"
         >
           + Nuevo Empleado
         </button>
       </div>
 
-      <div className="bg-white rounded-lg shadow-md overflow-hidden">
-        <table className="w-full text-left">
+      <div className="overflow-hidden rounded-lg bg-white shadow-md">
+        <div className="overflow-x-auto">
+        <table className="w-full min-w-[900px] text-left">
           <thead className="bg-purple-900 text-white">
             <tr>
               <th className="p-4">Nombre</th>
@@ -120,6 +121,7 @@ const EmployeeList = () => {
             ))}
           </tbody>
         </table>
+        </div>
       </div>
 
       <EmployeeForm

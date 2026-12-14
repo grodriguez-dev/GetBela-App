@@ -142,7 +142,7 @@ const AppointmentCard = ({ appointment, refreshList }) => {
   const overtimeLabel = formatOvertime(appointment.overtime_seconds);
 
   return (
-    <div className="bg-white rounded-2xl border border-gray-200 p-6 shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
+    <div className="flex flex-col items-start justify-between gap-6 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6 md:flex-row md:items-center">
       
       {/* Columna 1: Información del Cliente y Notas */}
       <div className="space-y-2 flex-1">
@@ -253,7 +253,7 @@ const AppointmentCard = ({ appointment, refreshList }) => {
           <CountdownTimer endAt={appointment.end_at} endTime={appointment.end_time} />
         )}
 
-        <div className="flex items-center gap-2 w-full md:w-auto">
+        <div className="flex w-full flex-wrap items-center gap-2 md:w-auto">
           
           {/* SI ESTÁ PENDIENTE: Mostrar Confirmar (solo si no venció) y Rechazar/Cancelar */}
           {appointment.status === 'pending' && (

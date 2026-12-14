@@ -54,8 +54,8 @@ const ProductList = () => {
   };
 
   return (
-    <div className="p-6">
-      <div className="flex justify-between items-center mb-6">
+    <div className="w-full p-4 sm:p-6">
+      <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <h1 className="text-2xl font-bold text-gray-800">
           Gestión de Productos
         </h1>
@@ -64,14 +64,15 @@ const ProductList = () => {
             setSelectedProduct(null);
             setIsModalOpen(true);
           }}
-          className="bg-purple-600 text-white px-4 py-2 rounded-lg hover:bg-purple-700 transition"
+          className="whitespace-nowrap rounded-lg bg-purple-600 px-4 py-2 text-white transition hover:bg-purple-700"
         >
           + Nuevo Producto
         </button>
       </div>
 
-      <div className="bg-white rounded-lg shadow overflow-hidden border border-gray-100">
-        <table className="w-full text-left">
+      <div className="overflow-hidden rounded-lg border border-gray-100 bg-white shadow">
+        <div className="overflow-x-auto">
+        <table className="w-full min-w-[700px] text-left">
           <thead className="bg-purple-800 text-white">
             <tr>
               <th className="p-4">Nombre</th>
@@ -127,6 +128,7 @@ const ProductList = () => {
             ))}
           </tbody>
         </table>
+        </div>
       </div>
 
       <ProductForm

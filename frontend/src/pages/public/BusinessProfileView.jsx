@@ -41,14 +41,20 @@ const BusinessProfileView = () => {
           {/* Cabecera / Perfil Principal */}
           <div className="bg-white p-6 md:p-8 rounded-3xl shadow-xl border border-purple-100/60 flex flex-col md:flex-row items-center md:items-start gap-6">
             {/* Logo o Imagen redonda grande a la izquierda */}
-            <div className="w-32 h-32 md:w-40 md:h-40 rounded-full border-4 border-purple-100 overflow-hidden bg-gray-100 shrink-0 shadow-md">
-              <img
-                src={
-                  apiUrl(`/storage/${business.logo}`)
-                }
-                alt={business.name || "Negocio"}
-                className="w-full h-full object-cover"
-              />
+            <div className="relative flex h-32 w-32 shrink-0 items-center justify-center overflow-hidden rounded-full border-4 border-purple-100 bg-gray-100 shadow-md md:h-40 md:w-40">
+              <span className="text-5xl font-bold text-purple-900">
+                {business.name?.charAt(0)?.toUpperCase() || "?"}
+              </span>
+              {business.logo && (
+                <img
+                  src={apiUrl(`/storage/${business.logo}`)}
+                  alt={business.name || "Negocio"}
+                  className="absolute inset-0 h-full w-full object-cover"
+                  onError={(event) => {
+                    event.currentTarget.style.display = "none";
+                  }}
+                />
+              )}
             </div>
 
             {/* Información principal al lado */}

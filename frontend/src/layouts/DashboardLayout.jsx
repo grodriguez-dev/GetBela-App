@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { Outlet, Link, useNavigate, useLocation, Navigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
-import { ChevronDown, LogOut, Settings, Bell, BookOpen } from "lucide-react";
+import { ChevronDown, LogOut, Settings, Bell, BookOpen, Menu } from "lucide-react";
 import Sidebar from "../components/Sidebar";
 import api from "../api/axios";
 
@@ -11,6 +11,7 @@ const DashboardLayout = () => {
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [notifDropdownOpen, setNotifDropdownOpen] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const navigate = useNavigate();
 
   // Accedemos a la relación: user -> business -> campo
@@ -40,6 +41,11 @@ const DashboardLayout = () => {
     const interval = setInterval(fetchNotifications, 30000);
     return () => clearInterval(interval);
   }, [businessId]);
+
+  // En movil el menu lateral se cierra al cambiar de pagina.
+  useEffect(() => {
+    setSidebarOpen(false);
+  }, [location.pathname]);
 
   const handleMarkAsRead = async (id) => {
     try {
@@ -87,10 +93,20 @@ const DashboardLayout = () => {
   return (
     <div className="flex flex-col min-h-screen bg-gray-50">
       {/* NAVBAR */}
-      <header className="h-16 bg-purple-950 flex items-center justify-between px-8 text-white shadow-md z-50 sticky top-0">
-        <div className="font-bold text-xl">{businessName}</div>
+      <header className="sticky top-0 z-50 flex h-16 items-center justify-between gap-3 bg-purple-950 px-4 text-white shadow-md sm:px-8">
+        <div className="flex min-w-0 items-center gap-3">
+          <button
+            type="button"
+            onClick={() => setSidebarOpen(true)}
+            className="rounded-lg p-2 text-white hover:bg-purple-900 lg:hidden"
+            aria-label="Abrir menú"
+          >
+            <Menu size={22} />
+          </button>
+          <div className="truncate text-lg font-bold sm:text-xl">{businessName}</div>
+        </div>
 
-        <div className="flex items-center space-x-4">
+        <div className="flex shrink-0 items-center gap-2 sm:gap-4">
           {/* 🔔 CAMPANA DE NOTIFICACIONES (solo owner/employee) */}
           {user?.role !== "admin" && (
           <div className="relative">
@@ -111,7 +127,7 @@ const DashboardLayout = () => {
 
             {/* Menú Desplegable (Dropdown) de Notificaciones */}
             {notifDropdownOpen && (
-              <div className="absolute right-0 mt-3 w-80 sm:w-96 bg-white rounded-2xl shadow-2xl border border-purple-100 py-3 text-gray-800 z-50">
+              <div className="fixed left-4 right-4 top-16 z-50 mt-3 max-h-[calc(100vh-5rem)] overflow-y-auto rounded-2xl border border-purple-100 bg-white py-3 text-gray-800 shadow-2xl sm:absolute sm:left-auto sm:right-0 sm:top-full sm:w-96">
                 <div className="px-4 pb-2 border-b border-gray-100 flex justify-between items-center">
                   <h3 className="font-bold text-purple-950 text-sm">
                     Notificaciones de Citas
@@ -168,7 +184,7 @@ const DashboardLayout = () => {
               onClick={() => setDropdownOpen(!dropdownOpen)}
               className="flex items-center gap-2 hover:bg-purple-900 px-3 py-2 rounded-lg transition"
             >
-              <span>{user?.name}</span>
+              <span className="hidden max-w-[10rem] truncate sm:inline">{user?.name}</span>
               <ChevronDown size={18} />
             </button>
 
@@ -204,9 +220,18 @@ const DashboardLayout = () => {
 
       {/* CUERPO: Sidebar + Contenido */}
       <div className="flex flex-1 min-h-0">
-        <Sidebar />
+        {sidebarOpen && (
+          <button
+            type="button"
+            onClick={() => setSidebarOpen(false)}
+            className="fixed inset-0 top-16 z-30 bg-black/40 lg:hidden"
+            aria-label="Cerrar menú"
+          />
+        )}
 
-        <main className="flex-1 p-6 flex justify-center overflow-y-auto">
+        <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
+
+        <main className="flex min-w-0 flex-1 justify-center overflow-y-auto p-4 sm:p-6">
           <Outlet />
         </main>
       </div>

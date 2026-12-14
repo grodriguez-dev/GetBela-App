@@ -83,7 +83,7 @@ const ProductForm = ({ isOpen, onClose, initialData, onSubmit, errors = {} }) =>
       submitLabel={isEditing ? "Actualizar" : "Crear"}
       maxWidth="max-w-lg"
     >
-    <form id={formId} onSubmit={handleSubmit} className="grid grid-cols-2 gap-4">
+    <form id={formId} onSubmit={handleSubmit} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
       {/* Nombre y Marca */}
       <div className="col-span-2">
         <label className="block text-sm font-medium text-gray-700">

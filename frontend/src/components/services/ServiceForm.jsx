@@ -114,7 +114,7 @@ const ServiceForm = ({
         e.preventDefault();
         onSubmit(formData);
       }}
-      className="grid grid-cols-2 gap-4"
+      className="grid grid-cols-1 gap-4 sm:grid-cols-2"
     >
       <div className="col-span-2 flex flex-col items-center mb-4">
         <div className="w-24 h-24 bg-gray-200 rounded-lg mb-2 flex items-center justify-center overflow-hidden border">

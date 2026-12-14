@@ -9,14 +9,14 @@ const MainLayout = ({ children }) => {
     <div className="min-h-screen bg-gray-50 flex flex-col">
       {/* NAVBAR COMPARTIDO */}
       <header className="bg-purple-950 text-white shadow-md sticky top-0 z-50">
-        <div className="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between gap-4">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-2 sm:py-3">
           
           {/* Logo y Nombre GetBela */}
           <div className="flex items-center gap-2 cursor-pointer">
             <img 
               src={logo} 
               alt="GetBela Logo" 
-              className="w-15 h-15 object-contain rounded-full bg-white/10 p-1" 
+              className="h-12 w-12 rounded-full bg-white/10 object-contain p-1 sm:h-15 sm:w-15"
               onError={(e) => { e.target.style.display = 'none'; }}
             />
             <a href="/" className="text-xl font-bold tracking-wider text-white">GetBela</a>
@@ -43,8 +43,8 @@ const MainLayout = ({ children }) => {
         </div>
       </header>
 
-      {/* Input móvil */}
-      <div className="bg-purple-950 px-4 pb-4 sm:hidden">
+      {/* Buscador y navegación móvil */}
+      <div className="bg-purple-950 px-4 pb-3 sm:hidden">
         <input
           type="text"
           placeholder="🔍 Buscar servicios, salones..."
@@ -52,6 +52,20 @@ const MainLayout = ({ children }) => {
           onChange={(e) => setSearchQuery(e.target.value)}
           className="w-full bg-purple-900 text-white placeholder-purple-300 text-sm rounded-full px-4 py-2 border border-purple-800 focus:outline-none"
         />
+        <div className="mt-3 flex items-center justify-center gap-3 text-sm font-medium">
+          <a
+            href="/consultar"
+            className="rounded-lg border border-purple-800 px-4 py-1.5 text-purple-200 transition-colors hover:bg-purple-900 hover:text-white"
+          >
+            Consultar
+          </a>
+          <a
+            href="/contacto"
+            className="rounded-lg border border-purple-800 px-4 py-1.5 text-purple-200 transition-colors hover:bg-purple-900 hover:text-white"
+          >
+            Contáctanos
+          </a>
+        </div>
       </div>
 
       {/* CONTENIDO DINÁMICO */}

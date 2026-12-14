@@ -7,10 +7,9 @@
 // La base sale de la variable de entorno VITE_API_URL, que se define en el
 // momento del build:
 //
-//   - Desarrollo (npm run dev): el compose publica el backend en
-//     http://localhost:8000 y el frontend corre en 5173, en otro puerto.
-//     La URL tiene que ser absoluta y cross-origin, asi que se define
-//     VITE_API_URL=http://localhost:8000 en el .env.local de desarrollo.
+//   - Desarrollo (npm run dev): Vite reenvia /api, /sanctum y /storage al
+//     backend en http://127.0.0.1:8000. La URL queda vacia y los recursos se
+//     piden al mismo origen, tanto desde localhost como desde el telefono.
 //
 //   - Produccion: frontend y API comparten el dominio
 //     (https://getbela.syrexsoftware.com), y la API vive bajo el prefijo

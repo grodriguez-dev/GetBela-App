@@ -89,12 +89,12 @@ const StylistSettings = () => {
   };
 
   if (loading) {
-    return <div className="p-8">Cargando configuración de estilista...</div>;
+    return <div className="p-4 sm:p-8">Cargando configuración de estilista...</div>;
   }
 
   return (
-    <div className="p-8">
-      <div className="w-full max-w-2xl bg-white p-8 rounded-3xl shadow-xl">
+    <div className="w-full p-4 sm:p-8">
+      <div className="w-full max-w-2xl rounded-3xl bg-white p-6 shadow-xl sm:p-8">
         <h1 className="text-2xl font-bold text-purple-950 mb-2">
           Configuración de Estilista
         </h1>

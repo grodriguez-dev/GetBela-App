@@ -55,8 +55,8 @@ const AppointmentsList = () => {
   }
 
   return (
-    <div className="max-w-6xl mx-auto px-4 py-8">
-      <div className="flex justify-between items-center mb-6">
+    <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:py-8">
+      <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <h1 className="text-2xl font-extrabold text-purple-950">Historial y Gestión de Citas</h1>
       </div>
 

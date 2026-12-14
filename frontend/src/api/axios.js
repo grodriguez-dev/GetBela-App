@@ -2,14 +2,13 @@ import axios from "axios";
 
 // La URL de la API se resuelve en tiempo de build.
 //
-// En desarrollo (npm run dev) el compose publica el backend en
-// http://localhost:8000 y el frontend corre en 5173, asi que la llamada
-// tiene que ser cross-origin: por eso el valor por defecto es una URL
-// absoluta.
+// En desarrollo (npm run dev) Vite reenvia /api, /sanctum y /storage al
+// backend en http://127.0.0.1:8000. Asi el frontend usa rutas relativas y
+// funciona igual desde localhost o desde el telefono en la red local.
 //
 // En produccion el frontend y la API se sirven bajo el mismo dominio
-// (https://getbela.syrexsoftware.com). Ahi la URL debe ser RELATIVA: las
-// rutas del codigo ya incluyen el prefijo /api (por ejemplo
+// (https://getbela.syrexsoftware.com). Ahi la URL tambien debe ser RELATIVA:
+// las rutas del codigo ya incluyen el prefijo /api (por ejemplo
 // api.get("/api/services")), asi que un baseURL con /api produciria
 // /api/api/services.
 //

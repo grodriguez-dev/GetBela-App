@@ -118,18 +118,19 @@ const ServiceList = () => {
   };
 
   return (
-    <div className="p-6">
-      <div className="flex justify-between mb-6">
+    <div className="w-full p-4 sm:p-6">
+      <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <h1 className="text-2xl font-bold">Gestión de Servicios</h1>
         <button
           onClick={() => handleOpenModal()}
-          className="bg-purple-600 text-white px-4 py-2 rounded hover:bg-purple-700"
+          className="whitespace-nowrap rounded bg-purple-600 px-4 py-2 text-white hover:bg-purple-700"
         >
           + Nuevo Servicio
         </button>
       </div>
 
-      <table className="w-full border-collapse">
+      <div className="overflow-x-auto rounded-lg border border-gray-200 bg-white shadow-sm">
+        <table className="w-full min-w-[900px] border-collapse">
         <thead className="bg-purple-900 text-white">
           <tr>
             <th className="p-4">Imagen</th>
@@ -191,7 +192,8 @@ const ServiceList = () => {
             </tr>
           ))}
         </tbody>
-      </table>
+        </table>
+      </div>
 
       <ServiceForm
         isOpen={isModalOpen}
